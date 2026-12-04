@@ -1,0 +1,338 @@
+# TechPulse 配置文件
+# 修改频道、UP 主、重点仓库、AI 监控源或关注领域后，无需改动代码即可生效
+
+digest:
+  title: "每周技术前沿周报"
+  lookback_days: 7
+  target_total_items: 18          # 精选条目目标数量（约 15-20 条）
+  seen_retention_days: 90         # 去重记录保留天数
+  topics:
+    - name: "AI / 大模型 / Agent"
+      description: "LLM、AI Agent、多模态模型、推理优化、机器学习框架与工程实践"
+    - name: "全栈 / 后端 / 云原生"
+      description: "分布式系统、微服务、Kubernetes、容器、高性能网络、架构演进"
+    - name: "前端 / Web / 跨端"
+      description: "React/Vue/Next.js、TypeScript、WebAssembly、构建工具、移动端与桌面跨端"
+    - name: "开源基础设施 / 开发者工具"
+      description: "数据库、编程语言、编译器、CLI、IDE/AI 编程工具、DevOps 与可观测性"
+
+github:
+  enabled: true
+  # GitHub Trending 周榜抓取语言（空字符串代表全站总榜）
+  trending_languages:
+    - ""
+    - "python"
+    - "typescript"
+    - "rust"
+    - "go"
+  max_trending_per_lang: 8
+  # GitHub Search API：近 7 天创建或爆火的高 Star 仓库查询（避免在 topic: 中使用括号 OR 语法）
+  search_queries:
+    - "topic:llm"
+    - "topic:ai-agent"
+    - "topic:kubernetes"
+    - "topic:typescript"
+    - "topic:developer-tools"
+  min_search_stars: 50
+  max_search_per_query: 8
+  # 重点关注的仓库（追踪近 7 天的新 Release）
+  watched_repos:
+    - "langchain-ai/langgraph"
+    - "vllm-project/vllm"
+    - "ollama/ollama"
+    - "anthropics/anthropic-sdk-python"
+    - "googleapis/python-genai"
+    - "vercel/next.js"
+    - "oven-sh/bun"
+    - "astral-sh/uv"
+    - "astral-sh/ruff"
+  max_readme_fetch: 15            # 最多为前 N 个高热仓库拉取 README 片段补充上下文
+  readme_max_chars: 1200
+
+youtube:
+  enabled: true
+  # 精选技术频道（使用 YouTube 官方 RSS，免 API Key）
+  # 可在频道主页源代码搜索 "channelId" 或通过分享链接查询补充
+  channels:
+    - name: "Fireship"
+      channel_id: "UCsBjURrPoezykLs9EqgamOA"
+      category: "全栈/前端/AI"
+    - name: "Two Minute Papers"
+      channel_id: "UCbfYPyITQ-7l4upoX8nvctg"
+      category: "AI/科研前沿"
+    - name: "Andrej Karpathy"
+      channel_id: "UCXUPKJO5MZQN11PqgIvyuvQ"
+      category: "AI/深度学习"
+    - name: "ByteByteGo"
+      channel_id: "UCZgt6AzoyjslHTC9dz0UoTw"
+      category: "系统设计/后端"
+    - name: "Theo - t3.gg"
+      channel_id: "UCbRP3c757lWg9M-U7TyEkXA"
+      category: "前端/全栈/AI工具"
+  max_videos_per_channel: 5
+  # 尽力提取字幕配置（海外机房 IP 偶尔限流，失败会自动降级为标题+简介）
+  fetch_transcripts: true
+  max_transcripts: 8
+  transcript_max_chars: 2500
+
+bilibili:
+  enabled: true
+  # 精选技术 UP 主（UID 可从 UP 主空间 URL space.bilibili.com/<UID> 获取）
+  ups:
+    - name: "跟李沐学AI"
+      uid: 1567748478
+      category: "AI/论文精读"
+    - name: "极客湾Geekerwan"
+      uid: 25876945
+      category: "硬件/算力/科技"
+    - name: "同济子豪兄"
+      uid: 1900783
+      category: "AI/视觉/开源项目"
+    - name: "程序员鱼皮"
+      uid: 26037703
+      category: "全栈/编程/AI工具"
+  max_videos_per_up: 5
+  # 科技/计算机分区热门榜（rid=188 为科技区，rid=231 为计算机技术子分区）
+  fetch_tech_ranking: true
+  ranking_rids:
+    - 188
+  max_ranking_items: 15
+  # 当直连 B 站接口触发风控(-352/-412)时，按顺序自动降级到以下 RSSHub 镜像
+  rsshub_mirrors:
+    - "https://rsshub.ktachibana.party"
+    - "https://rsshub.isrss.com"
+    - "https://rsshub.app"
+  # 有 BILIBILI_COOKIE 时，尝试拉取 B 站视频 AI 总结补充内容深度
+  fetch_ai_conclusion: true
+  max_ai_conclusions: 6
+
+llm:
+  default_model: "gemini-3.8-flash"
+  fallback_models:
+    - "gemini-3.8-flash"
+    - "gemini-3.1-flash-lite"
+    - "gemini-2.5-flash"
+  max_input_items: 80             # 交给模型 筛选汇总的最大原始条目数
+
+# ============================================================
+# AI 大厂实时资讯监控（海外 4 家 + 中国一线 6 家：官网 + X + GitHub + HuggingFace）
+# 发现新资讯后立即通过 邮件推送
+# ============================================================
+ai_monitor:
+  enabled: true
+  title: "AI 大厂实时资讯快讯"
+  lookback_hours: 48              # 仅关注最近 N 小时内发布的新资讯（无时间字段的网页按首次发现判定）
+  seen_retention_days: 90         # 已推送资讯去重记录保留天数
+  # 首次运行（state/ai_news_seen.json 尚无记录）时是否静默建档：
+  # true  = 仅记录当前已有条目，不把历史旧闻一次性群发（推荐）
+  # false = 首次运行也立即发送当前抓到的最新条目
+  bootstrap_silent: true
+  max_items_per_source: 8
+  fetch_article_content: true     # 发现官网新文章时，抓取正文片段用于摘要与邮件展示
+  article_max_chars: 3000
+  summarize_with_llm: true        # 使用所选模型 生成中文要点摘要（无 Key 或失败时自动原文直推）
+  labs:
+    # ---------- 海外 4 家 ----------
+    - id: "claude"
+      name: "Claude (Anthropic)"
+      region: "global"
+      color: "#d97757"
+      official_sites:
+        - name: "Anthropic News"
+          url: "https://www.anthropic.com/news"
+          rss_urls:
+            - "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_news.xml"
+            - "https://rsshub.app/anthropic/news"
+          html_url: "https://www.anthropic.com/news"
+          link_prefix: "/news/"
+        - name: "Anthropic Engineering"
+          url: "https://www.anthropic.com/engineering"
+          rss_urls:
+            - "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_engineering.xml"
+          html_url: "https://www.anthropic.com/engineering"
+          link_prefix: "/engineering/"
+      x_accounts:
+        - "AnthropicAI"
+        - "claudeai"
+        - "bcherny"
+        - "alexalbert__"
+    - id: "gemini"
+      name: "Gemini (Google DeepMind)"
+      region: "global"
+      color: "#2563eb"
+      official_sites:
+        - name: "Google Gemini Blog"
+          url: "https://blog.google/products/gemini/"
+          rss_urls:
+            - "https://blog.google/products/gemini/rss/"
+          html_url: "https://blog.google/products/gemini/"
+          link_prefix: "/products/gemini/"
+        - name: "Google DeepMind Blog"
+          url: "https://deepmind.google/discover/blog/"
+          rss_urls:
+            - "https://deepmind.google/blog/rss.xml"
+          html_url: "https://deepmind.google/discover/blog/"
+          link_prefix: "/discover/blog/"
+      x_accounts:
+        - "GoogleDeepMind"
+        - "GeminiApp"
+        - "OfficialLoganK"
+        - "_mohansolo"
+    - id: "openai"
+      name: "OpenAI"
+      region: "global"
+      color: "#10a37f"
+      official_sites:
+        - name: "OpenAI News"
+          url: "https://openai.com/news/"
+          rss_urls:
+            - "https://openai.com/news/rss.xml"
+          html_url: "https://openai.com/news/"
+          link_prefix: "/index/"
+      x_accounts:
+        - "OpenAI"
+        - "OpenAIDevs"
+        - "thsottiaux"
+    - id: "grok"
+      name: "Grok (xAI)"
+      region: "global"
+      color: "#111827"
+      official_sites:
+        - name: "xAI News"
+          url: "https://x.ai/news"
+          rss_urls:
+            - "https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_xai_news.xml"
+            - "https://rsshub.app/xai/news"
+          html_url: "https://x.ai/news"
+          link_prefix: "/news/"
+      x_accounts:
+        - "xai"
+        - "grok"
+
+    # ---------- 中国一线 6 家 ----------
+    - id: "deepseek"
+      name: "DeepSeek"
+      region: "cn"
+      color: "#4d6bfe"
+      official_sites:
+        - name: "DeepSeek News"
+          url: "https://api-docs.deepseek.com/"
+          rss_urls: []
+          html_url: "https://api-docs.deepseek.com/"
+          link_prefix: "/news/"
+      x_accounts:
+        - "deepseek_ai"
+      github_orgs:
+        - "deepseek-ai"
+      huggingface_orgs:
+        - "deepseek-ai"
+    - id: "qwen"
+      name: "Qwen (阿里通义)"
+      region: "cn"
+      color: "#6366f1"
+      official_sites:
+        - name: "Qwen Blog"
+          url: "https://qwenlm.github.io/blog/"
+          rss_urls:
+            - "https://qwenlm.github.io/blog/index.xml"
+          html_url: "https://qwenlm.github.io/blog/"
+          link_prefix: "/blog/"
+      x_accounts:
+        - "Alibaba_Qwen"
+      github_orgs:
+        - "QwenLM"
+      huggingface_orgs:
+        - "Qwen"
+    - id: "kimi"
+      name: "Kimi (月之暗面)"
+      region: "cn"
+      color: "#0ea5e9"
+      official_sites:
+        - name: "Moonshot AI"
+          url: "https://www.moonshot.ai/"
+          rss_urls: []
+          html_url: "https://www.moonshot.ai/"
+          link_prefix: "/blog/"
+      x_accounts:
+        - "Kimi_Moonshot"
+      github_orgs:
+        - "MoonshotAI"
+      huggingface_orgs:
+        - "moonshotai"
+    - id: "zhipu"
+      name: "智谱 AI (GLM)"
+      region: "cn"
+      color: "#2563eb"
+      official_sites:
+        - name: "Z.ai / GLM Releases"
+          url: "https://docs.z.ai/release-notes/new-released"
+          rss_urls: []
+          html_url: "https://docs.z.ai/release-notes/new-released"
+          link_prefix: "/release-notes/"
+      x_accounts:
+        - "Zai_org"
+        - "Zhipu_AI"
+      github_orgs:
+        - "zai-org"
+      huggingface_orgs:
+        - "zai-org"
+    - id: "bytedance_seed"
+      name: "字节 Seed (豆包)"
+      region: "cn"
+      color: "#0284c7"
+      official_sites:
+        - name: "ByteDance Seed Blog"
+          url: "https://seed.bytedance.com/en/blog"
+          rss_urls: []
+          html_url: "https://seed.bytedance.com/en/blog"
+          link_prefix: "/en/blog/"
+      x_accounts:
+        - "ByteDance_Seed"
+      github_orgs:
+        - "ByteDance-Seed"
+      huggingface_orgs:
+        - "ByteDance-Seed"
+    - id: "minimax"
+      name: "MiniMax"
+      region: "cn"
+      color: "#e11d48"
+      official_sites:
+        - name: "MiniMax News"
+          url: "https://www.minimax.io/news"
+          rss_urls: []
+          html_url: "https://www.minimax.io/news"
+          link_prefix: "/news/"
+      x_accounts:
+        - "MiniMax__AI"
+      github_orgs:
+        - "MiniMax-AI"
+      huggingface_orgs:
+        - "MiniMaxAI"
+  x:
+    enabled: true
+    include_replies: false        # 过滤纯回复，避免琐碎对话刷屏
+    include_retweets: false       # 过滤纯转推，聚焦官方原创与引用发布
+    max_tweets_per_account: 6
+    # 个人核心成员账号：自动过滤 Gemini 判定为 normal 的日常闲聊/招聘推文（仅记已读不推送），high/medium 照常推送
+    personal_accounts:
+      - "bcherny"
+      - "alexalbert__"
+      - "OfficialLoganK"
+      - "_mohansolo"
+      - "thsottiaux"
+    # 抓取优先级：官方 X API (X_BEARER_TOKEN) -> 自建 RSSHub (RSSHUB_BASE_URL) -> Nitter -> 公共 RSSHub 镜像
+    # 公共 Nitter / xcancel 实例已于 2026 年下半年普遍停服，默认置空；如自建了私有实例可填入此处
+    nitter_instances: []
+    rsshub_mirrors:
+      - "https://rsshub.ktachibana.party"
+      - "https://rsshub.isrss.com"
+  github:
+    enabled: true
+    max_items_per_org: 6
+    check_releases_top_repos: 3   # 检查每个组织最近活跃的前 N 个仓库是否有新 Release
+  huggingface:
+    enabled: true
+    max_models_per_org: 6
+    # 自动过滤量化/派生模型后缀，避免单次发布刷屏 5-10 封邮件
+    exclude_model_patterns:
+      - "(?i)(?:^|[-_./])(gguf|awq|gptq|mlx|exl2|int4|int8|fp8|fp4|nf4|bnb|bitsandbytes|quant|4bit|8bit)(?:$|[-_./])"
