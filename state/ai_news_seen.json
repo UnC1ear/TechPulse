@@ -22,6 +22,7 @@
     "ai_web:openai:https://openai.com/business/customer-stories/intuit": "2026-12-04T09:27:34.587000+00:00",
     "ai_web:openai:https://openai.com/business/customer-stories/leave-a-nest": "2026-12-04T09:27:34.587000+00:00",
     "ai_web:openai:https://openai.com/business/customer-stories/pillsbury": "2026-12-04T09:27:34.587000+00:00",
+    "ai_web:openai:https://openai.com/index/expanding-ai-access-california-government": "2026-12-04T19:14:28.212301+00:00",
     "ai_web:openai:https://openai.com/index/how-we-measure-alignment": "2026-12-04T09:27:34.587000+00:00",
     "ai_web:openai:https://openai.com/index/the-demand-for-frontier-intelligence": "2026-12-04T09:27:34.587000+00:00",
     "ai_web:zhipu:https://docs.z.ai/release-notes/new-released": "2026-12-04T09:27:34.587000+00:00",
@@ -51,8 +52,10 @@
     "ai_x:openaidevs:2128170496172900581": "2026-12-04T09:27:34.587000+00:00",
     "ai_x:openaidevs:2128203645791641664": "2026-12-04T09:27:34.587000+00:00",
     "ai_x:openaidevs:2128613836022526291": "2026-12-04T09:27:34.587000+00:00",
+    "ai_x:openaidevs:2128925705765605485": "2026-12-04T19:14:28.212301+00:00",
     "ai_x:thsottiaux:2128180097371021400": "2026-12-04T09:27:34.587000+00:00",
     "ai_x:thsottiaux:2128395632465576043": "2026-12-04T09:27:34.587000+00:00",
-    "ai_x:thsottiaux:2128718792188703039": "2026-12-04T09:27:34.587000+00:00"
+    "ai_x:thsottiaux:2128718792188703039": "2026-12-04T09:27:34.587000+00:00",
+    "ai_x:xai:2128913918622060933": "2026-12-04T19:14:28.212301+00:00"
   }
 }
