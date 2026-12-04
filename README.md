@@ -65,6 +65,12 @@ Gemini 模型及回退列表在 `config.yaml` 配置，`GEMINI_MODEL` 可覆盖�
 
 例如 QQ 邮箱可设置 `SMTP_HOST=smtp.qq.com`、端口 `465`、安全模式 `ssl`，用户名填邮箱，密码填 SMTP 授权码。其他邮件服务按其要求配置。配置了 SMTP 但投递失败时，程序报错并保留未更新状态，便于修复后重试。
 
+## GitHub Actions（无需服务器）
+
+支持每周六北京时间 09:17 自动生成周报、每小时第 23 分钟采集 AI 快讯，也可在 Actions → TechPulse → Run workflow 手动选择 `weekly` 或 `monitor`。勾选 `preview` 可预览，不调用 AI、不发邮件、不更新状态。
+
+首次使用请按 [GitHub Actions 配置说明](docs/github-actions.md) 设置 Secrets 和 Variables。报告保留为 Actions artifacts，去重状态自动保存在 `actions-state` 分支。
+
 ## 网络与部署
 
 项目没有海外服务器的硬性要求，但运行机器需要访问所启用的官网、平台 API 和模型 API。RSSHub 可承担部分 X 抓取，不会代理所有官网和模型调用。公共镜像、字幕和网页解析均可能限流或失效，降级不保证覆盖全部资讯。

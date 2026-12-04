@@ -1,5 +1,7 @@
 # 部署
 
+不想维护服务器时，可使用 [GitHub Actions 部署](github-actions.md)。
+
 将整个项目目录复制到服务器，例如 `/opt/tech-pulse`，创建虚拟环境、安装 requirements.txt，并配置 `.env`。所有命令应在项目根目录运行。无需 QQ、NapCat 或其他机器人服务。
 
 ## Linux cron

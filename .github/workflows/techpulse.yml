@@ -1,0 +1,103 @@
+name: TechPulse
+on:
+  schedule:
+    - cron: '17 1 * * 6'
+    - cron: '23 * * * *'
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Run weekly digest or AI monitor
+        type: choice
+        options: [monitor, weekly]
+        default: monitor
+      preview:
+        description: Preview without AI calls, email or state updates
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: techpulse-production
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Restore durable state
+        shell: bash
+        run: |
+          set -euo pipefail
+          remote=$(git ls-remote --heads origin actions-state)
+          if [ -n "$remote" ]; then
+            git fetch origin actions-state
+            git worktree add .runtime-state FETCH_HEAD
+            if [ -d .runtime-state/state ]; then cp -a .runtime-state/state .; fi
+          else
+            mkdir .runtime-state
+            git -C .runtime-state init -b actions-state
+          fi
+      - name: Collect
+        env:
+          TASK: ${{ inputs.task || (github.event.schedule == '17 1 * * 6' && 'weekly' || 'monitor') }}
+          PREVIEW: ${{ inputs.preview || false }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_USERNAME: ${{ secrets.SMTP_USERNAME }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+          TO_EMAILS: ${{ secrets.TO_EMAILS }}
+          BILIBILI_COOKIE: ${{ secrets.BILIBILI_COOKIE }}
+          X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
+          RSSHUB_ACCESS_KEY: ${{ secrets.RSSHUB_ACCESS_KEY }}
+          LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'gemini' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+          SMTP_PORT: ${{ vars.SMTP_PORT || '465' }}
+          SMTP_SECURITY: ${{ vars.SMTP_SECURITY || 'ssl' }}
+          RSSHUB_BASE_URL: ${{ vars.RSSHUB_BASE_URL }}
+          GITHUB_TOKEN: ${{ github.token }}
+          DIGEST_RUNNER_LABEL: GitHub Actions
+        shell: bash
+        run: |
+          set -euo pipefail
+          module=src.ai_monitor
+          if [ "$TASK" = weekly ]; then module=src.main; fi
+          args=()
+          if [ "$PREVIEW" = true ]; then args+=(--dry-run --mock-llm); fi
+          python -m "$module" "${args[@]}"
+      - name: Persist successful state
+        if: success() && !inputs.preview
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -d state ]; then exit 0; fi
+          cp -a state .runtime-state/
+          git -C .runtime-state config user.name 'github-actions[bot]'
+          git -C .runtime-state config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C .runtime-state add state
+          if ! git -C .runtime-state diff --cached --quiet; then
+            git -C .runtime-state commit -m "Update TechPulse deduplication state"
+            # Push through the authenticated parent repository, including the first orphan commit.
+            git fetch ./.runtime-state HEAD
+            git push origin FETCH_HEAD:refs/heads/actions-state
+          fi
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: techpulse-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            archive/
+            preview/
+          if-no-files-found: ignore
+          retention-days: 30
