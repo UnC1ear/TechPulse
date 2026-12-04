@@ -12,7 +12,7 @@
 | Secret | GEMINI_API_KEY | Gemini 密钥 |
 | Variable | GEMINI_MODEL | 可选，覆盖 config.yaml 模型 |
 | Secret | OPENAI_API_KEY | OpenAI 兼容服务密钥 |
-| Variable | OPENAI_BASE_URL、OPENAI_MODEL | 兼容服务地址（含 /v1）和模型 |
+| Variable | OPENAI_BASE_URL、OPENAI_MODEL | 兼容服务地址（按厂商要求填写 API 前缀）和模型 |
 | Secret | SMTP_HOST、SMTP_USERNAME、SMTP_PASSWORD、SMTP_FROM、TO_EMAILS | 可选邮件配置；收件人逗号分隔，建议明确填写 |
 | Variable | SMTP_PORT、SMTP_SECURITY | 默认 465 / ssl；STARTTLS 使用 587 / starttls |
 | Secret | BILIBILI_COOKIE、X_BEARER_TOKEN | 可选信源凭据 |
@@ -20,6 +20,25 @@
 | Secret | RSSHUB_ACCESS_KEY | 可选 RSSHub 密钥 |
 
 GitHub API 自动使用本次任务的 GITHUB_TOKEN，无需配置个人令牌。不配置模型时使用基础汇总；不配置 SMTP_HOST 时只归档。工作流不会自动读取你本机的 .env。信源及采集范围仍在 config.yaml 修改。
+
+## DeepSeek 配置示例
+
+DeepSeek 可通过 OpenAI 兼容接口接入，无需修改代码。在 Settings → Secrets and variables → Actions 中分别创建：
+
+| 类型 | 名称 | 值 |
+| --- | --- | --- |
+| Variable | `LLM_PROVIDER` | `openai` |
+| Variable | `OPENAI_BASE_URL` | `https://api.deepseek.com` |
+| Variable | `OPENAI_MODEL` | `deepseek-flash` |
+| Secret | `OPENAI_API_KEY` | 你的 DeepSeek API Key |
+
+`openai` 表示接口协议；这里填的是 DeepSeek 密钥，不是 OpenAI 密钥。当前工作流读取 `OPENAI_API_KEY`，仅添加 `DEEPSEEK_API_KEY` 不会生效。程序自动追加 `/chat/completions`，不要把完整请求路径填入 `OPENAI_BASE_URL`。
+
+上述地址和模型名依据 [DeepSeek 官方文档](https://api-docs.deepseek.com/)（2026-12-04 核对）；也可将模型换为账号可用的 `deepseek-v4-pro`。模型可用性以厂商当前文档和账号权限为准。
+
+配置后进入 Actions → TechPulse → Run workflow，选择 `weekly`，不要勾选 `preview`。预览模式会跳过模型调用。正式运行会更新去重状态、生成归档，并在已配置 SMTP 时发送邮件。查看 Collect 日志和 Artifacts 中的报告，确认模型没有报错或退回基础汇总；工作流显示成功本身不代表模型调用成功。没有新内容时可能不调用模型，首次 `monitor` 静默建档也不适合验证摘要。
+
+此示例说明配置方式，尚未使用你的 DeepSeek 密钥进行实测。密钥只放入 Secrets，不写入仓库文件。
 
 ## 运行与报告
 
