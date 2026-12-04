@@ -59,6 +59,19 @@ OPENAI_MODEL=your-model
 
 Gemini 模型及回退列表在 `config.yaml` 配置，`GEMINI_MODEL` 可覆盖首选模型；这些模型名仅为默认配置，不保证你的账号可用。OpenAI 兼容模式只调用 `OPENAI_MODEL`，不会套用 Gemini 的回退模型列表。
 
+### DeepSeek
+
+DeepSeek 使用上面的 OpenAI 兼容模式，本地 `.env` 示例：
+
+```dotenv
+LLM_PROVIDER=openai
+OPENAI_BASE_URL=https://api.deepseek.com
+OPENAI_API_KEY=your-deepseek-api-key
+OPENAI_MODEL=deepseek-flash
+```
+
+程序会自动追加 `/chat/completions`。模型名以 [DeepSeek 官方文档](https://api-docs.deepseek.com/)及账号可用模型为准；此配置尚未使用真实密钥实测。GitHub Actions 用户请按 [DeepSeek 配置示例](docs/github-actions.md#deepseek-配置示例) 设置 Variables 和 Secrets，云端不会读取本机 `.env`。
+
 ## 邮件
 
 设置 `SMTP_HOST`、`SMTP_PORT`、`SMTP_SECURITY`（`ssl` / `starttls` / `none`）、`SMTP_USERNAME`、`SMTP_PASSWORD`、`SMTP_FROM` 和 `TO_EMAILS`（逗号分隔）。未指定发件人时使用用户名，未指定收件人时发给自己。无认证的本地 SMTP 可留空用户名。
