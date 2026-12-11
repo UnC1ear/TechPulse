@@ -1,0 +1,29 @@
+name: Add or Update Source
+description: Suggest a new AI lab, GitHub repo, YouTube channel, or Bilibili creator
+title: "[Source]: "
+labels: ["enhancement", "sources"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Source Category
+      options:
+        - AI Lab (Official Site / X / GitHub / HuggingFace)
+        - GitHub Watched Repo
+        - YouTube Channel
+        - Bilibili Creator
+    validations:
+      required: true
+  - type: input
+    id: source_name
+    attributes:
+      label: Source Name & URL / ID
+      placeholder: "e.g., Mistral AI — https://mistral.ai/news/ & GitHub/mistralai"
+    validations:
+      required: true
+  - type: textarea
+    id: rationale
+    attributes:
+      label: Why should this source be tracked by default?
+    validations:
+      required: true

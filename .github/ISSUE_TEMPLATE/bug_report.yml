@@ -1,0 +1,41 @@
+name: Bug Report
+description: Report a bug or broken parser in TechPulse
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting an issue! Please make sure not to paste real API keys, cookies, or webhook URLs.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the bug or unexpected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run `techpulse doctor`
+        2. Run `techpulse monitor --dry-run --mock-llm`
+        3. See error...
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Where are you running TechPulse?
+      options:
+        - GitHub Actions
+        - Linux (local / server)
+        - macOS
+        - Windows
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant logs (redacted)
+      render: shell

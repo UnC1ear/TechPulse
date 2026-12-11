@@ -1,5 +1,17 @@
-# 独立技术情报项目
+# ADR 0001: Standalone Open-Source Collector Architecture
 
-用户在 2026-12-04 确认将技术周报和 AI 快讯从群机器人项目中独立抽离，以便无需 QQ 运行环境也能使用和开源发布。新项目保留采集、摘要、去重、归档与可选通用 SMTP，排除群推送、机器人交互、记忆和图库配图；采用独立源码目录而非依赖父项目，代价是后续共享功能修复需要显式同步。
+## Context
 
-源码采用 AGPL-3.0-only；摘要保留原生 Gemini 并支持 OpenAI 兼容接口。本次只交付本地可发布目录，不创建公开仓库或替换生产服务。
+TechPulse began as a personal technical intelligence pipeline coupled with private chat-bot protocols and deployment scripts. To make the core intelligence engine broadly usable, auditable, and zero-server-ready for the wider developer community, the collector needed to stand completely on its own without requiring external messaging bridge servers.
+
+## Decision
+
+1. **Zero-Mandatory-Infrastructure Core**: The standalone repository includes only the collection, summarization, deduplication, Markdown archiving, static HTML + RSS generation, optional SMTP email, and lightweight Webhook/Telegram delivery modules.
+2. **Provider-Agnostic LLM Layer**: Keep native Google Gemini SDK support (`google-genai`) while providing a first-class OpenAI-compatible Chat Completions adapter (`src/llm_client.py`) validated against the exact same Pydantic schemas, plus deterministic fallbacks when no model key is configured.
+3. **Zero-Server Persistence via GitHub Actions**: Use an orphan `actions-state` branch for deduplication state (and opt-in `archive/` publishing), paired with workflow Job Summaries and GitHub Pages.
+4. **Copyleft License**: Release the standalone source under **AGPL-3.0-only**.
+
+## Consequences
+
+- Anyone can fork TechPulse and get weekly digests, AI lab alerts, RSS feeds, and webhook notifications in minutes without provisioning a VPS or database.
+- Self-hosted deployments remain simple via the unified `techpulse` CLI, `cron`, or `--watch` mode.

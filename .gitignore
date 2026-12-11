@@ -5,5 +5,9 @@ __pycache__/
 state/
 archive/
 preview/
+site/
+build/
+dist/
+*.egg-info/
 *.log
 .test-output/

@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 260" width="1200" height="260" role="img" aria-label="TechPulse Banner">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="55%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#1e3a8a"/>
+    </linearGradient>
+    <linearGradient id="pulse" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="50%" stop-color="#60a5fa"/>
+      <stop offset="100%" stop-color="#a78bfa"/>
+    </linearGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#ffffff" stroke-opacity="0.04" stroke-width="1"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="260" rx="18" fill="url(#bg)"/>
+  <rect width="1200" height="260" rx="18" fill="url(#grid)"/>
+  <rect x="1" y="1" width="1198" height="258" rx="17" fill="none" stroke="#3b82f6" stroke-opacity="0.28" stroke-width="1.5"/>
+
+  <!-- Pulse Icon Mark -->
+  <g transform="translate(56, 62)">
+    <rect width="92" height="92" rx="22" fill="#0f172a" stroke="url(#pulse)" stroke-width="2.5"/>
+    <path d="M 14 48 L 30 48 L 38 25 L 48 68 L 58 34 L 65 48 L 78 48"
+          fill="none" stroke="url(#pulse)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="78" cy="48" r="4" fill="#38bdf8"/>
+  </g>
+
+  <!-- Title & Subtitle -->
+  <text x="174" y="102" fill="#f8fafc" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="48" font-weight="800" letter-spacing="-0.8">
+    TechPulse
+  </text>
+  <rect x="424" y="69" width="76" height="26" rx="13" fill="#1d4ed8" fill-opacity="0.45" stroke="#60a5fa" stroke-opacity="0.6"/>
+  <text x="462" y="87" text-anchor="middle" fill="#bfdbfe" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="700">
+    AGPL-3.0
+  </text>
+
+  <text x="174" y="140" fill="#cbd5e1" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="21" font-weight="500">
+    Automated Weekly Tech Digest &amp; 10-Lab AI Real-Time Radar
+  </text>
+
+  <!-- Feature Pills -->
+  <g transform="translate(174, 174)" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif" font-size="13.5" font-weight="600">
+    <rect x="0" y="0" width="212" height="32" rx="8" fill="#1e293b" stroke="#334155"/>
+    <text x="106" y="21" text-anchor="middle" fill="#93c5fd">Zero-Server GitHub Actions</text>
+
+    <rect x="226" y="0" width="184" height="32" rx="8" fill="#1e293b" stroke="#334155"/>
+    <text x="318" y="21" text-anchor="middle" fill="#a7f3d0">4 Global + 6 CN AI Labs</text>
+
+    <rect x="424" y="0" width="184" height="32" rx="8" fill="#1e293b" stroke="#334155"/>
+    <text x="516" y="21" text-anchor="middle" fill="#fde68a">BYO LLM (Gemini / OpenAI)</text>
+
+    <rect x="622" y="0" width="210" height="32" rx="8" fill="#1e293b" stroke="#334155"/>
+    <text x="727" y="21" text-anchor="middle" fill="#fbcfe8">Pages + RSS + Webhooks</text>
+  </g>
+</svg>

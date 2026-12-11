@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import yaml
 from dotenv import load_dotenv
@@ -37,6 +38,14 @@ class RuntimeConfig:
     openai_api_key: str = ""
     openai_base_url: str = ""
     openai_model: str = ""
+    webhook_urls: list[str] = field(default_factory=list)
+    telegram_bot_token: str = ""
+    telegram_chat_id: str = ""
+    site_base_url: str = ""
+
+    @property
+    def has_webhooks(self) -> bool:
+        return bool(self.webhook_urls or (self.telegram_bot_token and self.telegram_chat_id))
 
     @property
     def llm_ready(self) -> bool:
@@ -68,13 +77,28 @@ class RuntimeConfig:
         return url
 
     def redact_secret(self, text: str) -> str:
-        """Mask rsshub_access_key in logs and error messages."""
-        if not self.rsshub_access_key or not text:
+        """Mask sensitive keys, tokens, and webhook URLs in logs and error messages."""
+        if not text:
             return text
-        masked = text.replace(self.rsshub_access_key, "***")
-        encoded_key = quote(self.rsshub_access_key, safe="")
-        if encoded_key:
-            masked = masked.replace(encoded_key, "***")
+        masked = text
+        if self.rsshub_access_key:
+            masked = masked.replace(self.rsshub_access_key, "***")
+            encoded_key = quote(self.rsshub_access_key, safe="")
+            if encoded_key:
+                masked = masked.replace(encoded_key, "***")
+        if self.telegram_bot_token:
+            masked = masked.replace(self.telegram_bot_token, "***")
+        for webhook_url in self.webhook_urls:
+            if webhook_url and webhook_url in masked:
+                parts = urlsplit(webhook_url)
+                safe_prefix = f"{parts.scheme}://{parts.netloc}/***" if parts.scheme and parts.netloc else "***"
+                masked = masked.replace(webhook_url, safe_prefix)
+        masked = re.sub(
+            r"([?&](?:access_token|key|token)=)([^&\s]+)",
+            r"\1***",
+            masked,
+            flags=re.IGNORECASE,
+        )
         return masked
 
     @property
@@ -114,6 +138,7 @@ def load_config(config_path: Path | None = None) -> RuntimeConfig:
     security = env("SMTP_SECURITY", "ssl").lower()
     if security not in {"ssl", "starttls", "none"}:
         raise ValueError("SMTP_SECURITY must be ssl, starttls or none")
+    webhook_urls = [u.strip() for u in re.split(r"[\r\n,]+", env("WEBHOOK_URLS")) if u.strip()]
     return RuntimeConfig(
         raw=raw,
         gemini_api_key=env("GEMINI_API_KEY"),
@@ -128,4 +153,8 @@ def load_config(config_path: Path | None = None) -> RuntimeConfig:
         smtp_username=env("SMTP_USERNAME"), smtp_security=security,
         llm_provider=provider, openai_api_key=env("OPENAI_API_KEY"),
         openai_base_url=env("OPENAI_BASE_URL"), openai_model=env("OPENAI_MODEL"),
+        webhook_urls=webhook_urls,
+        telegram_bot_token=env("TELEGRAM_BOT_TOKEN"),
+        telegram_chat_id=env("TELEGRAM_CHAT_ID"),
+        site_base_url=env("SITE_BASE_URL").rstrip("/"),
     )

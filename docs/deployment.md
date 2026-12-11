@@ -1,24 +1,70 @@
-# 部署
+# Self-Hosting & Deployment Guide
 
-不想维护服务器时，可使用 [GitHub Actions 部署](github-actions.md)。
+If you prefer zero server maintenance, use the built-in [GitHub Actions setup](github-actions.md). Otherwise, TechPulse runs cleanly on any Linux/macOS/Windows machine with **Python 3.11+**.
 
-将整个项目目录复制到服务器，例如 `/opt/tech-pulse`，创建虚拟环境、安装 requirements.txt，并配置 `.env`。所有命令应在项目根目录运行。无需 QQ、NapCat 或其他机器人服务。
+---
 
-## Linux cron
+## 1. Installation
 
-下面示例每 15 分钟检查资讯、每周六 01:00 生成周报。后者在 UTC 服务器上对应北京时间周六 09:00；如果服务器使用其他时区，请调整时间。
-
-```cron
-*/15 * * * * cd /opt/tech-pulse && /usr/bin/flock -n /opt/tech-pulse/.monitor.lock .venv/bin/python -m src.ai_monitor >> monitor.log 2>&1
-0 1 * * 6 cd /opt/tech-pulse && /usr/bin/flock -n /opt/tech-pulse/.weekly.lock .venv/bin/python -m src.main >> weekly.log 2>&1
+```sh
+git clone https://github.com/UnC1ear/TechPulse.git
+cd TechPulse
+python -m venv .venv
+source .venv/bin/activate  # PowerShell: .venv\Scripts\Activate.ps1
+pip install -e .
+cp .env.example .env
 ```
 
-也可运行 `python -m src.ai_monitor --watch` 交由自己的服务管理器托管；同一实例不要同时启用 cron 与 watch。备份 `state/` 可保留去重历史，归档在 `archive/`。
+Edit `.env` for your LLM/delivery preferences and `config.yaml` for channels, repos, and labs. Then verify everything before scheduling:
 
-## 可选 RSSHub
+```sh
+techpulse doctor --live
+```
 
-已有 RSSHub 服务时设置 `RSSHUB_BASE_URL`，需要访问密钥时设置 `RSSHUB_ACCESS_KEY`。信源公共镜像在 `config.yaml` 配置。RSSHub 自身的 X 凭据和网络环境由该服务独立管理。
+---
 
-## 独立 Git 仓库
+## 2. Running Modes
 
-本目录不包含父仓库的 Git 历史。需要公开发布时，将本目录复制到目标位置后初始化仓库，检查 `.env`、`state/` 和 `archive/` 未被纳入版本控制，再推送到自己的远程仓库。
+### Cron (Recommended for Servers)
+
+Example crontab running the 10-lab AI monitor every 15 minutes and the weekly digest every Saturday at `09:00` Beijing Time (`01:00 UTC`):
+
+```cron
+*/15 * * * * cd /opt/tech-pulse && /usr/bin/flock -n /opt/tech-pulse/.monitor.lock .venv/bin/techpulse monitor >> monitor.log 2>&1
+0 1 * * 6 cd /opt/tech-pulse && /usr/bin/flock -n /opt/tech-pulse/.weekly.lock .venv/bin/techpulse weekly >> weekly.log 2>&1
+```
+
+### Continuous Watch Mode (`systemd` / Supervisor)
+
+For continuous polling without cron, run:
+
+```sh
+techpulse monitor --watch --interval 300
+```
+
+> Do not run both `--watch` and a `monitor` cron job against the same `state/` directory simultaneously.
+
+---
+
+## 3. Static Reader & RSS Hosting
+
+Generate or refresh static HTML pages and RSS 2.0 feeds (`feed.xml`, `weekly.xml`, `ai-news.xml`) after collection:
+
+```sh
+techpulse site --archive-dir archive --output-dir site --base-url https://pulse.example.com
+```
+
+Serve `./site` with Nginx, Caddy, Cloudflare Pages, or any static web server.
+
+---
+
+## 4. Optional Self-Hosted RSSHub
+
+X/Twitter monitoring and Bilibili anti-bot fallback use the public RSSHub mirrors listed in `config.yaml` by default. If you operate a private RSSHub instance, set:
+
+```dotenv
+RSSHUB_BASE_URL=https://rsshub.example.com
+RSSHUB_ACCESS_KEY=your-access-key
+```
+
+TechPulse automatically prioritizes `RSSHUB_BASE_URL`, attaches `?key=...` only when querying your own instance, and redacts the key from logs and error messages.

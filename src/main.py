@@ -10,9 +10,11 @@ from src.config import PROJECT_ROOT, load_config
 from src.fetchers import fetch_bilibili, fetch_github, fetch_youtube
 from src.mailer import send_email
 from src.models import RawItem, SourceStatus, WeeklyDigestSchema
+from src.notifier import send_webhooks
 from src.renderer import render_digest
 from src.state import SeenStore
 from src.summarizer import summarize_digest
+from src.summary import write_github_step_summary
 from src.utils import SHANGHAI_TZ
 
 logging.basicConfig(
@@ -69,6 +71,34 @@ def _fetch_all_platforms(
     return all_unseen, statuses
 
 
+def _build_weekly_webhook_items(digest: WeeklyDigestSchema) -> list[dict[str, str]]:
+    items: list[dict[str, str]] = []
+    for pick in digest.top_picks:
+        url = pick.sources[0].url if pick.sources else ""
+        items.append(
+            {
+                "title": pick.title,
+                "summary": pick.one_liner,
+                "url": url,
+                "meta": "Top Pick",
+            }
+        )
+    for sec in digest.sections:
+        for item in sec.items:
+            if len(items) >= 8:
+                break
+            url = item.sources[0].url if item.sources else ""
+            items.append(
+                {
+                    "title": item.title,
+                    "summary": item.one_liner,
+                    "url": url,
+                    "meta": sec.topic,
+                }
+            )
+    return items
+
+
 def _deliver_digest(
     cfg,
     digest: WeeklyDigestSchema,
@@ -77,8 +107,10 @@ def _deliver_digest(
     date_str: str,
     now_cn: datetime,
     html_body: str,
+    markdown_body: str,
     plain_body: str,
     skip_email: bool,
+    skip_webhook: bool = False,
 ) -> None:
     subject = f"【{title}】{date_str} · GitHub / YouTube / B站精选"
     if not skip_email:
@@ -90,6 +122,20 @@ def _deliver_digest(
         )
     else:
         logger.info("已指定 --skip-email，跳过邮件发送")
+
+    if not skip_webhook:
+        report_url = f"{cfg.site_base_url}/weekly/{date_str}.html" if cfg.site_base_url else ""
+        send_webhooks(
+            cfg,
+            event="weekly_digest",
+            title=subject,
+            overview=digest.week_summary,
+            items=_build_weekly_webhook_items(digest),
+            markdown_body=markdown_body,
+            report_url=report_url,
+        )
+    else:
+        logger.info("已指定 --skip-webhook，跳过 Webhook 推送")
 
 
 
@@ -116,12 +162,14 @@ def _archive_digest(
 def run_pipeline(
     dry_run: bool = False,
     skip_email: bool = False,
+    skip_webhook: bool = False,
     no_state_update: bool = False,
     mock_llm: bool = False,
     days_override: int | None = None,
     preview_dir: Path | None = None,
+    config_path: Path | None = None,
 ) -> int:
-    cfg = load_config()
+    cfg = load_config(config_path)
     now_cn = datetime.now(SHANGHAI_TZ)
     date_str = now_cn.strftime("%Y-%m-%d")
 
@@ -149,6 +197,7 @@ def run_pipeline(
         md_path = out_dir / f"{date_str}.md"
         html_path.write_text(html_body, encoding="utf-8")
         md_path.write_text(markdown_body, encoding="utf-8")
+        write_github_step_summary(markdown_body, heading="<!-- TechPulse Weekly Digest Preview -->")
         logger.info("Dry-run 完成！预览文件已写入:\n  HTML: %s\n  Markdown: %s", html_path, md_path)
         return 0
 
@@ -160,9 +209,12 @@ def run_pipeline(
         date_str=date_str,
         now_cn=now_cn,
         html_body=html_body,
+        markdown_body=markdown_body,
         plain_body=plain_body,
         skip_email=skip_email,
+        skip_webhook=skip_webhook,
     )
+    write_github_step_summary(markdown_body)
 
     if not no_state_update:
         _archive_digest(seen_store, digest, all_unseen, markdown_body, date_str)
@@ -183,6 +235,11 @@ def parse_args() -> argparse.Namespace:
         help="跳过发送邮件，但仍写入 archive/ 和 state/seen.json",
     )
     parser.add_argument(
+        "--skip-webhook",
+        action="store_true",
+        help="跳过发送 Webhook 与 Telegram 推送",
+    )
+    parser.add_argument(
         "--no-state-update",
         action="store_true",
         help="不更新 state/seen.json 和 archive/",
@@ -198,6 +255,12 @@ def parse_args() -> argparse.Namespace:
         default=None,
         help="覆盖 config.yaml 中的 lookback_days（回溯天数）",
     )
+    parser.add_argument(
+        "--config",
+        type=Path,
+        default=None,
+        help="指定自定义 config.yaml 路径",
+    )
     return parser.parse_args()
 
 
@@ -207,9 +270,11 @@ def main() -> None:
         run_pipeline(
             dry_run=args.dry_run,
             skip_email=args.skip_email,
+            skip_webhook=args.skip_webhook,
             no_state_update=args.no_state_update,
             mock_llm=args.mock_llm,
             days_override=args.days,
+            config_path=args.config,
         )
     )
 

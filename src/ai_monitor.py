@@ -26,7 +26,9 @@ from src.models import (
     AINewsItem,
     MonitorSourceStatus,
 )
+from src.notifier import send_webhooks
 from src.state import SeenStore
+from src.summary import write_github_step_summary
 from src.utils import SHANGHAI_TZ
 
 logging.basicConfig(
@@ -334,6 +336,28 @@ def _archive_ai_news(
     logger.info("已追加归档快讯: %s", archive_path)
 
 
+def _build_ai_webhook_items(
+    deliver_items: list[AINewsItem],
+    batch: AINewsAlertBatchSchema,
+) -> list[dict[str, str]]:
+    brief_map = {b.id: b for b in batch.items}
+    items: list[dict[str, str]] = []
+    for item in deliver_items:
+        brief = brief_map.get(item.id)
+        headline = (brief.headline_zh if brief else item.title).strip()
+        summary = (brief.summary_zh if brief else item.content or item.title).strip()
+        importance = brief.importance if brief else "medium"
+        items.append(
+            {
+                "title": headline,
+                "summary": summary,
+                "url": item.url,
+                "meta": f"{item.lab_name} · {importance.upper()}",
+            }
+        )
+    return items
+
+
 def _deliver_ai_alert(
     cfg: RuntimeConfig,
     deliver_items: list[AINewsItem],
@@ -342,9 +366,11 @@ def _deliver_ai_alert(
     title: str,
     subject: str,
     html_body: str,
+    markdown_body: str,
     plain_body: str,
     now_cn: datetime,
     skip_email: bool,
+    skip_webhook: bool = False,
 ) -> None:
     if not skip_email:
         send_email(
@@ -357,12 +383,28 @@ def _deliver_ai_alert(
     else:
         logger.info("已指定 --skip-email，跳过邮件发送（主题：%s）", subject)
 
+    if not skip_webhook:
+        date_str = now_cn.strftime("%Y-%m-%d")
+        report_url = f"{cfg.site_base_url}/ai-news/{date_str}.html" if cfg.site_base_url else ""
+        send_webhooks(
+            cfg,
+            event="ai_news",
+            title=subject,
+            overview=batch.overview,
+            items=_build_ai_webhook_items(deliver_items, batch),
+            markdown_body=markdown_body,
+            report_url=report_url,
+        )
+    else:
+        logger.info("已指定 --skip-webhook，跳过 Webhook 推送")
+
 
 
 
 def run_ai_monitor_once(
     dry_run: bool = False,
     skip_email: bool = False,
+    skip_webhook: bool = False,
     no_state_update: bool = False,
     mock_llm: bool = False,
     force_send: bool = False,
@@ -370,9 +412,10 @@ def run_ai_monitor_once(
     state_path: Path | None = None,
     preview_dir: Path | None = None,
     archive_dir: Path | None = None,
+    config_path: Path | None = None,
 ) -> int:
     """Run one check cycle of the AI lab news monitor."""
-    cfg = load_config()
+    cfg = load_config(config_path)
     monitor_cfg = cfg.ai_monitor
     if not monitor_cfg.get("enabled", True):
         logger.info("ai_monitor 在 config.yaml 中已禁用，退出。")
@@ -449,6 +492,7 @@ def run_ai_monitor_once(
         md_path = out_dir / f"ai-news-{ts_slug}.md"
         html_path.write_text(html_body, encoding="utf-8")
         md_path.write_text(markdown_body, encoding="utf-8")
+        write_github_step_summary(markdown_body, heading="<!-- TechPulse AI Monitor Preview -->")
         logger.info("Dry-run 完成！主题：%s\n  HTML: %s\n  Markdown: %s", subject, html_path, md_path)
         return 0
 
@@ -460,10 +504,13 @@ def run_ai_monitor_once(
         title=title,
         subject=subject,
         html_body=html_body,
+        markdown_body=markdown_body,
         plain_body=plain_body,
         now_cn=now_cn,
         skip_email=skip_email,
+        skip_webhook=skip_webhook,
     )
+    write_github_step_summary(markdown_body)
 
     if not no_state_update:
         _archive_ai_news(seen_store, new_items, seen_file, archive_dir, markdown_body, now_cn)
@@ -484,6 +531,11 @@ def parse_args() -> argparse.Namespace:
         "--skip-email",
         action="store_true",
         help="跳过发邮件，但仍更新去重状态和归档",
+    )
+    parser.add_argument(
+        "--skip-webhook",
+        action="store_true",
+        help="跳过 Webhook 与 Telegram 推送",
     )
     parser.add_argument(
         "--no-state-update",
@@ -517,6 +569,12 @@ def parse_args() -> argparse.Namespace:
         default=300,
         help="常驻轮询间隔秒数（默认 300 秒 = 5 分钟，需配合 --watch 使用）",
     )
+    parser.add_argument(
+        "--config",
+        type=Path,
+        default=None,
+        help="指定自定义 config.yaml 路径",
+    )
     return parser.parse_args()
 
 
@@ -529,10 +587,12 @@ def main() -> None:
             run_ai_monitor_once(
                 dry_run=args.dry_run,
                 skip_email=args.skip_email,
+                skip_webhook=args.skip_webhook,
                 no_state_update=args.no_state_update,
                 mock_llm=args.mock_llm,
                 force_send=args.force_send,
                 labs=labs,
+                config_path=args.config,
             )
         )
 
@@ -544,10 +604,12 @@ def main() -> None:
                 run_ai_monitor_once(
                     dry_run=args.dry_run,
                     skip_email=args.skip_email,
+                    skip_webhook=args.skip_webhook,
                     no_state_update=args.no_state_update,
                     mock_llm=args.mock_llm,
                     force_send=args.force_send,
                     labs=labs,
+                    config_path=args.config,
                 )
             except Exception:
                 logger.exception("本轮巡检出现异常，将在下个周期继续重试")

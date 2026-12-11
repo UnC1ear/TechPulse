@@ -32,6 +32,8 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - name: Restore durable state
+        env:
+          PUBLISH_ARCHIVE: ${{ vars.PUBLISH_ARCHIVE || 'false' }}
         shell: bash
         run: |
           set -euo pipefail
@@ -40,6 +42,7 @@ jobs:
             git fetch origin actions-state
             git worktree add .runtime-state FETCH_HEAD
             if [ -d .runtime-state/state ]; then cp -a .runtime-state/state .; fi
+            if [ "$PUBLISH_ARCHIVE" = "true" ] && [ -d .runtime-state/archive ]; then cp -a .runtime-state/archive .; fi
           else
             mkdir .runtime-state
             git -C .runtime-state init -b actions-state
@@ -58,6 +61,9 @@ jobs:
           BILIBILI_COOKIE: ${{ secrets.BILIBILI_COOKIE }}
           X_BEARER_TOKEN: ${{ secrets.X_BEARER_TOKEN }}
           RSSHUB_ACCESS_KEY: ${{ secrets.RSSHUB_ACCESS_KEY }}
+          WEBHOOK_URLS: ${{ secrets.WEBHOOK_URLS }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'gemini' }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
           OPENAI_BASE_URL: ${{ vars.OPENAI_BASE_URL }}
@@ -65,6 +71,7 @@ jobs:
           SMTP_PORT: ${{ vars.SMTP_PORT || '465' }}
           SMTP_SECURITY: ${{ vars.SMTP_SECURITY || 'ssl' }}
           RSSHUB_BASE_URL: ${{ vars.RSSHUB_BASE_URL }}
+          SITE_BASE_URL: ${{ vars.SITE_BASE_URL }}
           GITHUB_TOKEN: ${{ github.token }}
           DIGEST_RUNNER_LABEL: GitHub Actions
         shell: bash
@@ -77,14 +84,21 @@ jobs:
           python -m "$module" "${args[@]}"
       - name: Persist successful state
         if: success() && !inputs.preview
+        env:
+          PUBLISH_ARCHIVE: ${{ vars.PUBLISH_ARCHIVE || 'false' }}
         shell: bash
         run: |
           set -euo pipefail
-          if [ ! -d state ]; then exit 0; fi
-          cp -a state .runtime-state/
+          if [ -d state ]; then
+            cp -a state .runtime-state/
+            git -C .runtime-state add state
+          fi
+          if [ "$PUBLISH_ARCHIVE" = "true" ] && [ -d archive ]; then
+            cp -a archive .runtime-state/
+            git -C .runtime-state add archive
+          fi
           git -C .runtime-state config user.name 'github-actions[bot]'
           git -C .runtime-state config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git -C .runtime-state add state
           if ! git -C .runtime-state diff --cached --quiet; then
             git -C .runtime-state commit -m "Update TechPulse deduplication state"
             # Push through the authenticated parent repository, including the first orphan commit.

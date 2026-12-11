@@ -1,103 +1,195 @@
-# TechPulse
+<div align="center">
+  <img src="docs/assets/banner.svg" alt="TechPulse Banner" width="100%" />
 
-独立运行的技术情报采集工具：生成每周技术周报，并持续监控 AI 厂商的新动态。支持 Gemini、OpenAI 兼容模型服务、可选 SMTP 邮件和 Markdown 归档。
+  <p>
+    <strong>English</strong> | <a href="README_ZH.md">简体中文</a>
+  </p>
 
-## 功能
+  <p>
+    <a href="https://github.com/UnC1ear/TechPulse/actions/workflows/ci.yml">
+      <img src="https://img.shields.io/github/actions/workflow/status/UnC1ear/TechPulse/ci.yml?branch=main&label=Tests&style=flat-square" alt="Tests" />
+    </a>
+    <a href="https://github.com/UnC1ear/TechPulse/actions/workflows/techpulse.yml">
+      <img src="https://img.shields.io/github/actions/workflow/status/UnC1ear/TechPulse/techpulse.yml?branch=main&label=TechPulse%20Collector&style=flat-square" alt="TechPulse Workflow" />
+    </a>
+    <a href="LICENSE">
+      <img src="https://img.shields.io/badge/License-AGPL--3.0-blue?style=flat-square" alt="License: AGPL-3.0" />
+    </a>
+    <img src="https://img.shields.io/badge/Python-3.11%2B-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" />
+    <a href="examples/weekly-digest-sample.md">
+      <img src="https://img.shields.io/badge/Output-Pages%20%2B%20RSS%202.0%20%2B%20Webhooks-10b981?style=flat-square" alt="Pages + RSS + Webhooks" />
+    </a>
+  </p>
 
-- 周报：GitHub Trending / Search / Releases、YouTube RSS 与尽力字幕抓取、Bilibili 动态与热门内容。
-- 快讯：AI 厂商官网、X、GitHub 和 Hugging Face；摘要与重要度分级、去重、首次静默建档。
-- 模型调用失败时退回基础汇总或原文快讯；单个信源失败不会阻断其他信源。
-- 邮件可选，不配置 SMTP 也能生成报告与归档。
+  <p>
+    <strong>Automated Weekly Tech Digest &amp; 10-Lab AI Real-Time Radar</strong><br />
+    Monitor GitHub, YouTube, Bilibili, and 10 Global &amp; China AI Labs — summarize with your own LLM and deliver via GitHub Pages, RSS, Job Summary, Email, or Webhooks.
+  </p>
+</div>
 
-## 快速开始
+---
 
-需要 Python 3.11+。在本目录执行：
+## Why TechPulse?
+
+Most news aggregators either drown you in raw RSS noise or cover only Western sources with opaque SaaS lock-in. **TechPulse** is a self-contained, zero-server-capable intelligence pipeline built for engineers:
+
+- **10 Global + China AI Labs in One Radar**: Tracks official blogs, X/Twitter, GitHub orgs/releases, and Hugging Face (filtering out noisy `GGUF`/`AWQ`/`FP8` quantization derivatives automatically) across **Claude, Gemini, OpenAI, Grok, DeepSeek, Qwen, Kimi, Zhipu GLM, ByteDance Seed, and MiniMax**.
+- **Cross-Platform Weekly Synthesis**: Combines **GitHub** (Trending across 5 languages + Search API + watched releases + README excerpts), **YouTube** (RSS + best-effort transcripts), and **Bilibili** (creators + tech ranking + WBI/RSSHub fallback) into one structured digest instead of raw link dumps.
+- **Zero-Server by Default**: Run completely free on **GitHub Actions** with built-in **Job Summary** previews, an automated **GitHub Pages + RSS 2.0** reader site, and durable deduplication state stored on an orphan `actions-state` branch.
+- **Bring Your Own LLM & Safe Fallbacks**: Supports native **Google Gemini** (`google-genai`) and any **OpenAI-compatible** endpoint (**DeepSeek, OpenAI, OpenRouter, Groq, Ollama, vLLM**). If an API key is missing or rate-limited, TechPulse degrades gracefully to deterministic digests without losing updates.
+- **Deliver Anywhere**: Archive to Markdown, publish static HTML + RSS feeds (`feed.xml`, `weekly.xml`, `ai-news.xml`), send styled HTML emails via SMTP, or push directly to **Discord, Slack, Feishu/Lark, DingTalk, Telegram, Bark, or custom Webhooks**.
+
+---
+
+## Output Previews
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h4 align="center">Weekly Tech Digest</h4>
+      <a href="examples/weekly-digest-sample.md">
+        <img src="docs/assets/preview-weekly.png" alt="Weekly Tech Digest Preview" width="100%" />
+      </a>
+      <p align="center"><a href="examples/weekly-digest-sample.md">Read full Markdown sample →</a></p>
+    </td>
+    <td width="50%" valign="top">
+      <h4 align="center">10-Lab AI Real-Time Alert</h4>
+      <a href="examples/ai-news-sample.md">
+        <img src="docs/assets/preview-ai-alert.png" alt="AI Lab Real-Time Alert Preview" width="100%" />
+      </a>
+      <p align="center"><a href="examples/ai-news-sample.md">Read full Markdown sample →</a></p>
+    </td>
+  </tr>
+</table>
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Trigger["GitHub Actions / CLI / Cron"] --> Weekly["Weekly Digest<br/>(src/main.py)"]
+    Trigger --> Monitor["10-Lab AI Monitor<br/>(src/ai_monitor.py)"]
+
+    Weekly --> SourcesW["GitHub · YouTube · Bilibili"]
+    Monitor --> SourcesA["Official Blogs · X · GitHub Orgs · HuggingFace"]
+
+    SourcesW --> LLM["LLM Engine<br/>Gemini SDK / OpenAI-Compatible<br/>(+ Deterministic Fallback)"]
+    SourcesA --> LLM
+
+    LLM --> Render["HTML & Markdown Renderers"]
+    Render --> Archive["Markdown Archive + SeenStore"]
+    Render --> Summary["GitHub Actions Job Summary"]
+    Render --> Site["Static Site + RSS 2.0<br/>(src/site_builder.py)"]
+    Render --> Mail["Optional SMTP Email"]
+    Render --> Hooks["Discord · Slack · Feishu · DingTalk · Telegram · Bark"]
+```
+
+---
+
+## Covered AI Labs (10)
+
+| Region | Lab | Official Site / Blog | X / Twitter | GitHub | Hugging Face |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Global | **Claude (Anthropic)** | Anthropic News & Engineering | `@AnthropicAI`, `@claudeai`, `@bcherny`, `@alexalbert__` | — | — |
+| Global | **Gemini (Google DeepMind)** | Gemini Blog & DeepMind Blog | `@GoogleDeepMind`, `@GeminiApp`, `@OfficialLoganK`, `@_mohansolo` | — | — |
+| Global | **OpenAI** | OpenAI News | `@OpenAI`, `@OpenAIDevs`, `@thsottiaux` | — | — |
+| Global | **Grok (xAI)** | xAI News | `@xai`, `@grok` | — | — |
+| China | **DeepSeek** | DeepSeek News | `@deepseek_ai` | `deepseek-ai` | `deepseek-ai` |
+| China | **Qwen (Alibaba)** | Qwen Blog | `@Alibaba_Qwen` | `QwenLM` | `Qwen` |
+| China | **Kimi (Moonshot AI)** | Moonshot AI | `@Kimi_Moonshot` | `MoonshotAI` | `moonshotai` |
+| China | **Zhipu AI (GLM)** | Z.ai / GLM Releases | `@Zai_org`, `@Zhipu_AI` | `zai-org` | `zai-org` |
+| China | **ByteDance Seed** | Seed Blog | `@ByteDance_Seed` | `ByteDance-Seed` | `ByteDance-Seed` |
+| China | **MiniMax** | MiniMax News | `@MiniMax__AI` | `MiniMax-AI` | `MiniMaxAI` |
+
+> Personal X accounts (`personal_accounts` in `config.yaml`) automatically suppress `normal`-level chatter/hiring tweets while still pushing `high` and `medium` announcements. First-run `bootstrap_silent: true` records baseline items without spamming historical posts.
+
+---
+
+## 3-Minute Quick Start
+
+### Option A: Zero-Server on GitHub Actions (Recommended)
+
+1. **Fork** this repository and enable **Actions** in your fork.
+2. Go to **Settings → Secrets and variables → Actions** and add your LLM credentials (skip if you only want raw fallback archives):
+   - **Gemini**: Secret `GEMINI_API_KEY`
+   - **DeepSeek / OpenAI-compatible**: Variable `LLM_PROVIDER=openai`, `OPENAI_BASE_URL=https://api.deepseek.com`, `OPENAI_MODEL=deepseek-flash`, and Secret `OPENAI_API_KEY`
+3. *(Optional)* Add delivery channels:
+   - **Webhooks / Telegram**: Secret `WEBHOOK_URLS` (comma/newline-separated Discord, Slack, Feishu, DingTalk, Bark, or generic URLs) or `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`.
+   - **Email (SMTP)**: Secrets `SMTP_HOST`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_FROM`, `TO_EMAILS` and Variables `SMTP_PORT`, `SMTP_SECURITY`.
+   - **GitHub Pages + RSS**: Set Variables `ENABLE_PAGES=true` and `PUBLISH_ARCHIVE=true`, then enable **Settings → Pages → Source: GitHub Actions**.
+4. Open **Actions → TechPulse → Run workflow** (`weekly` or `monitor`). Read reports right inside the **Job Summary**, download Artifacts, or subscribe via your Pages `feed.xml`.
+
+See [docs/github-actions.md](docs/github-actions.md) and [docs/providers.md](docs/providers.md) for full details.
+
+### Option B: Local CLI / Self-Hosted
+
+Requires **Python 3.11+**:
 
 ```sh
+git clone https://github.com/UnC1ear/TechPulse.git
+cd TechPulse
 python -m venv .venv
 # Linux/macOS: source .venv/bin/activate
 # PowerShell: .venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
+pip install -e .
+cp .env.example .env
 ```
 
-将 `.env.example` 复制为 `.env`，填写需要的配置。编辑 `config.yaml` 选择信源、频道、关注领域和采集数量。
+Validate your setup, preview locally, and generate the static reader + RSS feeds:
 
 ```sh
-# 预览；仍然采集网络信源，但不调用 AI、不发邮件、不写入去重状态
-python -m src.main --dry-run --mock-llm
-python -m src.ai_monitor --dry-run --mock-llm
+# 1. Check config, LLM, SMTP, and webhook settings
+techpulse doctor
 
-# 正式运行（不设置 SMTP_HOST 时只归档）
-python -m src.main
-python -m src.ai_monitor
-# 持续监控，默认每 300 秒轮询，可用 --interval 修改
-python -m src.ai_monitor --watch
+# 2. Preview without sending notifications or modifying state
+techpulse weekly --dry-run --mock-llm
+techpulse monitor --dry-run --mock-llm
+
+# 3. Run for real (archive-only if SMTP_HOST and WEBHOOK_URLS are unset)
+techpulse weekly
+techpulse monitor --watch --interval 300
+
+# 4. Build static archive site & RSS 2.0 feeds into ./site
+techpulse site --include-examples --output-dir site
 ```
 
-快讯首次运行默认静默建立历史基线，不生成历史快讯；使用 `--force-send` 可跳过该保护。预览位于 `preview/`，报告位于 `archive/`，去重记录位于 `state/`。`--no-state-update` 同时禁止更新状态和归档。
+> Prefer module invocation without installing? Replace `techpulse` with `python -m src.cli` (or run `python -m src.main` / `python -m src.ai_monitor` directly).
 
-## 选择 AI 服务
+---
 
-Gemini 使用原生 Google SDK：
+## Supported LLMs & Delivery Channels
 
-```dotenv
-LLM_PROVIDER=gemini
-GEMINI_API_KEY=your-key
-GEMINI_MODEL=your-available-model
-```
+| Category | Supported Options | Configuration |
+| :--- | :--- | :--- |
+| **LLM Providers** | Google Gemini, DeepSeek, OpenAI, OpenRouter, Ollama / vLLM, or no-LLM fallback | `LLM_PROVIDER`, `GEMINI_API_KEY`, `OPENAI_BASE_URL`, `OPENAI_MODEL` |
+| **Webhooks & Chat** | Discord, Slack, Feishu / Lark, DingTalk, Telegram Bot, Bark, Generic JSON | `WEBHOOK_URLS`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` |
+| **Email (SMTP)** | QQ Mail, Gmail, Resend, Fastmail, any SSL/STARTTLS SMTP server | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURITY`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `TO_EMAILS` |
+| **Web & Feeds** | Static HTML reader (dark/light + search) + RSS 2.0 (`feed.xml`, `weekly.xml`, `ai-news.xml`) | `techpulse site` / GitHub Pages workflow |
 
-OpenAI 兼容服务使用 Chat Completions 接口：
+Copy-paste presets are available in [.env.example](.env.example) and [docs/providers.md](docs/providers.md).
 
-```dotenv
-LLM_PROVIDER=openai
-OPENAI_BASE_URL=https://your-provider.example/v1
-OPENAI_API_KEY=your-key
-OPENAI_MODEL=your-model
-```
+---
 
-`OPENAI_BASE_URL` 必须包含服务要求的 API 前缀，程序会追加 `/chat/completions`。本地免鉴权服务可留空 Key。周报和快讯共用所选服务；兼容模式在提示中提供 JSON Schema，并对响应进行 Pydantic 校验，不要求服务支持 `response_format`。无效 JSON、缺失字段或调用失败会触发基础汇总回退。不同厂商的接口与模型能力仍需实际验证。
+## Documentation & Community
 
-Gemini 模型及回退列表在 `config.yaml` 配置，`GEMINI_MODEL` 可覆盖首选模型；这些模型名仅为默认配置，不保证你的账号可用。OpenAI 兼容模式只调用 `OPENAI_MODEL`，不会套用 Gemini 的回退模型列表。
+- [docs/providers.md](docs/providers.md) — LLM, SMTP, and Webhook/Telegram setup recipes
+- [docs/github-actions.md](docs/github-actions.md) — Zero-server Actions, Job Summary, `actions-state`, and GitHub Pages + RSS
+- [docs/deployment.md](docs/deployment.md) — Self-hosting with `techpulse` CLI, cron, systemd, and optional RSSHub
+- [docs/launch-kit.md](docs/launch-kit.md) — Repo metadata, Topics, Social Preview, and release announcement templates
+- [GLOSSARY.md](GLOSSARY.md) — Domain terminology
+- [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md) · [CHANGELOG.md](CHANGELOG.md)
 
-### DeepSeek
+---
 
-DeepSeek 使用上面的 OpenAI 兼容模式，本地 `.env` 示例：
-
-```dotenv
-LLM_PROVIDER=openai
-OPENAI_BASE_URL=https://api.deepseek.com
-OPENAI_API_KEY=your-deepseek-api-key
-OPENAI_MODEL=deepseek-flash
-```
-
-程序会自动追加 `/chat/completions`。模型名以 [DeepSeek 官方文档](https://api-docs.deepseek.com/)及账号可用模型为准；此配置尚未使用真实密钥实测。GitHub Actions 用户请按 [DeepSeek 配置示例](docs/github-actions.md#deepseek-配置示例) 设置 Variables 和 Secrets，云端不会读取本机 `.env`。
-
-## 邮件
-
-设置 `SMTP_HOST`、`SMTP_PORT`、`SMTP_SECURITY`（`ssl` / `starttls` / `none`）、`SMTP_USERNAME`、`SMTP_PASSWORD`、`SMTP_FROM` 和 `TO_EMAILS`（逗号分隔）。未指定发件人时使用用户名，未指定收件人时发给自己。无认证的本地 SMTP 可留空用户名。
-
-例如 QQ 邮箱可设置 `SMTP_HOST=smtp.qq.com`、端口 `465`、安全模式 `ssl`，用户名填邮箱，密码填 SMTP 授权码。其他邮件服务按其要求配置。配置了 SMTP 但投递失败时，程序报错并保留未更新状态，便于修复后重试。
-
-## GitHub Actions（无需服务器）
-
-支持每周六北京时间 09:17 自动生成周报、每小时第 23 分钟采集 AI 快讯，也可在 Actions → TechPulse → Run workflow 手动选择 `weekly` 或 `monitor`。勾选 `preview` 可预览，不调用 AI、不发邮件、不更新状态。
-
-首次使用请按 [GitHub Actions 配置说明](docs/github-actions.md) 设置 Secrets 和 Variables。报告保留为 Actions artifacts，去重状态自动保存在 `actions-state` 分支。
-
-## 网络与部署
-
-项目没有海外服务器的硬性要求，但运行机器需要访问所启用的官网、平台 API 和模型 API。RSSHub 可承担部分 X 抓取，不会代理所有官网和模型调用。公共镜像、字幕和网页解析均可能限流或失效，降级不保证覆盖全部资讯。
-
-详见 [部署说明](docs/deployment.md)。不要提交 `.env`、运行状态或个人历史归档。
-
-## 验证
+## Verification
 
 ```sh
 python -m unittest discover -s tests -v
 ```
 
-测试通过模拟信源、模型和 SMTP 验证逻辑，不代表外部服务的实时可用性。
+Unit tests cover pipeline orchestration, source parsers, schema validation, webhook payload formatting, static site/RSS generation, and CLI checks using mocked HTTP, LLM, and SMTP responses.
 
-## 许可证
+## License
 
-项目源码以 **AGPL-3.0-only** 发布，全文见 [LICENSE](LICENSE)。第三方依赖及采集内容保留各自的许可和权利，不因本项目许可证而改变。
+Source code is licensed under **AGPL-3.0-only** ([LICENSE](LICENSE)). Third-party dependencies and collected public content retain their respective licenses and rights.
