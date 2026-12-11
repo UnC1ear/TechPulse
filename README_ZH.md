@@ -6,6 +6,12 @@
   </p>
 
   <p>
+    <a href="https://unc1ear.github.io/TechPulse/">
+      <img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-2563eb?style=flat-square" alt="Live Demo" />
+    </a>
+    <a href="https://unc1ear.github.io/TechPulse/feed.xml">
+      <img src="https://img.shields.io/badge/RSS-feed.xml-f97316?style=flat-square&logo=rss&logoColor=white" alt="RSS Feed" />
+    </a>
     <a href="https://github.com/UnC1ear/TechPulse/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/UnC1ear/TechPulse/ci.yml?branch=main&label=Tests&style=flat-square" alt="Tests" />
     </a>
@@ -16,14 +22,15 @@
       <img src="https://img.shields.io/badge/License-AGPL--3.0-blue?style=flat-square" alt="License: AGPL-3.0" />
     </a>
     <img src="https://img.shields.io/badge/Python-3.11%2B-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" />
-    <a href="examples/weekly-digest-sample.md">
-      <img src="https://img.shields.io/badge/Output-Pages%20%2B%20RSS%202.0%20%2B%20Webhooks-10b981?style=flat-square" alt="Pages + RSS + Webhooks" />
-    </a>
   </p>
 
   <p>
     <strong>自动化每周技术前沿周报 &amp; 中外 10 大 AI 厂商实时雷达</strong><br />
-    聚合 GitHub、YouTube、Bilibili 与 10 家海内外一线 AI 实验室动态，支持自选大模型提炼摘要，并通过 GitHub Pages、RSS、Job Summary、邮件与多平台 Webhook 推送。
+    聚合 GitHub、YouTube、Bilibili 与 10 家海内外一线 AI 实验室动态，支持自选大模型提炼摘要，并通过 GitHub Pages、RSS、Job Summary、邮件与多平台 Webhook 推送。<br />
+    <a href="https://unc1ear.github.io/TechPulse/"><strong>在线阅读站 Demo</strong></a> ·
+    <a href="https://unc1ear.github.io/TechPulse/feed.xml"><strong>RSS 全部订阅</strong></a> ·
+    <a href="https://unc1ear.github.io/TechPulse/weekly.xml"><strong>技术周报 RSS</strong></a> ·
+    <a href="https://unc1ear.github.io/TechPulse/ai-news.xml"><strong>AI 快讯 RSS</strong></a>
   </p>
 </div>
 

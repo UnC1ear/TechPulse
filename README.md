@@ -6,6 +6,12 @@
   </p>
 
   <p>
+    <a href="https://unc1ear.github.io/TechPulse/">
+      <img src="https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-2563eb?style=flat-square" alt="Live Demo" />
+    </a>
+    <a href="https://unc1ear.github.io/TechPulse/feed.xml">
+      <img src="https://img.shields.io/badge/RSS-feed.xml-f97316?style=flat-square&logo=rss&logoColor=white" alt="RSS Feed" />
+    </a>
     <a href="https://github.com/UnC1ear/TechPulse/actions/workflows/ci.yml">
       <img src="https://img.shields.io/github/actions/workflow/status/UnC1ear/TechPulse/ci.yml?branch=main&label=Tests&style=flat-square" alt="Tests" />
     </a>
@@ -16,14 +22,15 @@
       <img src="https://img.shields.io/badge/License-AGPL--3.0-blue?style=flat-square" alt="License: AGPL-3.0" />
     </a>
     <img src="https://img.shields.io/badge/Python-3.11%2B-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+" />
-    <a href="examples/weekly-digest-sample.md">
-      <img src="https://img.shields.io/badge/Output-Pages%20%2B%20RSS%202.0%20%2B%20Webhooks-10b981?style=flat-square" alt="Pages + RSS + Webhooks" />
-    </a>
   </p>
 
   <p>
     <strong>Automated Weekly Tech Digest &amp; 10-Lab AI Real-Time Radar</strong><br />
-    Monitor GitHub, YouTube, Bilibili, and 10 Global &amp; China AI Labs — summarize with your own LLM and deliver via GitHub Pages, RSS, Job Summary, Email, or Webhooks.
+    Monitor GitHub, YouTube, Bilibili, and 10 Global &amp; China AI Labs — summarize with your own LLM and deliver via GitHub Pages, RSS, Job Summary, Email, or Webhooks.<br />
+    <a href="https://unc1ear.github.io/TechPulse/"><strong>Live Reader Demo</strong></a> ·
+    <a href="https://unc1ear.github.io/TechPulse/feed.xml"><strong>RSS (All)</strong></a> ·
+    <a href="https://unc1ear.github.io/TechPulse/weekly.xml"><strong>Weekly RSS</strong></a> ·
+    <a href="https://unc1ear.github.io/TechPulse/ai-news.xml"><strong>AI Alerts RSS</strong></a>
   </p>
 </div>
 

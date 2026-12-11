@@ -27,6 +27,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/UnC1ear/TechPulse"
+"Live Demo" = "https://unc1ear.github.io/TechPulse/"
 Repository = "https://github.com/UnC1ear/TechPulse"
 Issues = "https://github.com/UnC1ear/TechPulse/issues"
 
