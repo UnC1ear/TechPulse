@@ -7,6 +7,7 @@ import ssl
 from email.message import EmailMessage
 from email.utils import formataddr
 from src.config import RuntimeConfig
+from src.utils import sanitize_header_value
 
 logger = logging.getLogger(__name__)
 
@@ -19,10 +20,16 @@ def send_email(cfg: RuntimeConfig, subject: str, html_body: str, plain_body: str
         return
     if not cfg.smtp_from or not cfg.to_emails:
         raise ValueError("SMTP_FROM and TO_EMAILS are required when SMTP_HOST is configured")
+    safe_sender = sanitize_header_value(sender_name)
+    safe_from = sanitize_header_value(cfg.smtp_from)
+    safe_to = [sanitize_header_value(e) for e in cfg.to_emails if sanitize_header_value(e)]
+    safe_subject = sanitize_header_value(subject)
+    if not safe_from or not safe_to:
+        raise ValueError("Invalid SMTP_FROM or TO_EMAILS address")
     msg = EmailMessage()
-    msg["From"] = formataddr((sender_name, cfg.smtp_from))
-    msg["To"] = ", ".join(cfg.to_emails)
-    msg["Subject"] = subject
+    msg["From"] = formataddr((safe_sender, safe_from))
+    msg["To"] = ", ".join(safe_to)
+    msg["Subject"] = safe_subject
     msg.set_content(plain_body)
     msg.add_alternative(html_body, subtype="html")
     context = ssl.create_default_context()

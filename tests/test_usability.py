@@ -137,10 +137,17 @@ class UsabilityTests(unittest.TestCase):
             self.assertFalse(write_github_step_summary("# Ignored"))
 
     def test_site_builder_xss_escaping_samples_and_rss(self) -> None:
-        html_out = markdown_to_html("# Title <script>alert(1)</script>\n\n- **Bold** [ok](https://example.com/?a=1&b=2)")
+        html_out = markdown_to_html(
+            "# Title <script>alert(1)</script>\n\n"
+            "- **Bold** [ok](https://example.com/?a=1&b=2)\n"
+            "- **Link**: https://example.org/post?x=1&y=2\n"
+            "- ![img](https://example.com/demo.png)"
+        )
         self.assertNotIn("<script>", html_out)
         self.assertIn("&lt;script&gt;", html_out)
         self.assertIn('href="https://example.com/?a=1&amp;b=2"', html_out)
+        self.assertIn('href="https://example.org/post?x=1&amp;y=2"', html_out)
+        self.assertIn('<img src="https://example.com/demo.png" alt="img"', html_out)
 
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)

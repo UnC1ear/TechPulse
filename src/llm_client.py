@@ -17,12 +17,13 @@ T = TypeVar("T", bound=BaseModel)
 def generate_structured(
     prompt: str, schema: type[T], cfg: RuntimeConfig, *, temperature: float,
     max_attempts: int = 3, base_backoff: int = 3, item_count: int = 0,
-    label: str = "摘要",
+    label: str = "摘要", system_instruction: str | None = None,
 ) -> tuple[T | None, str, list[str], str]:
     if cfg.llm_provider == "gemini":
         return generate_structured_with_gemini(
             prompt, schema, cfg, temperature=temperature, max_attempts=max_attempts,
             base_backoff=base_backoff, item_count=item_count, label=label,
+            system_instruction=system_instruction,
         )
     if cfg.llm_provider != "openai":
         raise ValueError(f"Unsupported LLM provider: {cfg.llm_provider}")
@@ -30,20 +31,24 @@ def generate_structured(
         error = "OpenAI 兼容接口需要 OPENAI_BASE_URL 和 OPENAI_MODEL"
         return None, "fallback", [error], error
 
+    schema_prompt = "Return only a JSON object matching this JSON schema: " + json.dumps(
+        schema.model_json_schema(), ensure_ascii=False
+    )
+    system_content = f"{system_instruction.strip()}\n\n{schema_prompt}" if system_instruction else schema_prompt
+
     # Use prompt-based JSON for providers without response_format support.
     # All output is still validated against the same schema used for Gemini.
     payload = {
         "model": cfg.openai_model,
         "messages": [
-            {"role": "system", "content": "Return only a JSON object matching this JSON schema: "
-             + json.dumps(schema.model_json_schema(), ensure_ascii=False)},
+            {"role": "system", "content": system_content},
             {"role": "user", "content": prompt},
         ],
         "temperature": temperature,
     }
     headers = {"Authorization": f"Bearer {cfg.openai_api_key}"} if cfg.openai_api_key else {}
     error = "模型调用失败"
-    with httpx.Client(timeout=90) as client:
+    with httpx.Client(timeout=90, follow_redirects=False) as client:
         for attempt in range(max(1, max_attempts)):
             try:
                 response = client.post(cfg.openai_base_url.rstrip("/") + "/chat/completions",

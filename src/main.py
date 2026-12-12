@@ -55,7 +55,7 @@ def _fetch_all_platforms(
             status = SourceStatus(
                 platform=platform_name,  # type: ignore[arg-type]
                 status="failed",
-                errors=[f"未捕获异常: {exc}"],
+                errors=[f"未捕获异常: {cfg.redact_secret(str(exc))}"],
             )
         unseen = seen_store.filter_unseen(raw_items)
         status.kept_count = len(unseen)
@@ -173,7 +173,11 @@ def run_pipeline(
     now_cn = datetime.now(SHANGHAI_TZ)
     date_str = now_cn.strftime("%Y-%m-%d")
 
-    lookback_days = days_override or int(cfg.digest.get("lookback_days", 7))
+    lookback_days = (
+        days_override
+        if days_override is not None and days_override > 0
+        else int(cfg.digest.get("lookback_days", 7))
+    )
     retention_days = int(cfg.digest.get("seen_retention_days", 90))
     title = cfg.digest.get("title", "每周技术前沿周报")
     seen_store = SeenStore(PROJECT_ROOT / "state" / "seen.json", retention_days=retention_days)

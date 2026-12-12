@@ -5,6 +5,7 @@ import logging
 import re
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 from bs4 import BeautifulSoup
@@ -123,7 +124,11 @@ def _fetch_trending_repos(
     max_trending = int(gh_cfg.get("max_trending_per_lang", 8))
     trending_count = 0
     for lang in trending_langs:
-        url = f"https://github.com/trending/{lang}?since=weekly" if lang else "https://github.com/trending?since=weekly"
+        url = (
+            f"https://github.com/trending/{quote(str(lang), safe='')}?since=weekly"
+            if lang
+            else "https://github.com/trending?since=weekly"
+        )
         try:
             resp = client.get(url, headers={"User-Agent": USER_AGENT})
             resp.raise_for_status()
@@ -162,7 +167,7 @@ def _fetch_search_repos(
                 params={"q": q, "sort": "stars", "order": "desc", "per_page": max_per_query},
                 headers=headers,
             )
-            if resp.status_code == 403:
+            if resp.status_code in (403, 429):
                 errors.append("GitHub Search API 触发速率限制（建议配置 GITHUB_TOKEN）")
                 break
             resp.raise_for_status()
@@ -217,7 +222,7 @@ def _fetch_watched_releases(
             )
             if resp.status_code == 404:
                 continue
-            if resp.status_code == 403:
+            if resp.status_code in (403, 429):
                 errors.append("GitHub Releases API 触发速率限制")
                 break
             resp.raise_for_status()

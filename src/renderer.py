@@ -7,6 +7,7 @@ from typing import Any
 from jinja2 import Environment, BaseLoader
 
 from src.models import SourceStatus, WeeklyDigestSchema
+from src.utils import safe_http_url
 
 PLATFORM_STYLES: dict[str, dict[str, str]] = {
     "github": {"label": "GitHub", "bg": "#1f2937", "fg": "#ffffff"},
@@ -77,9 +78,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                 <div style="margin-top:8px;">
                   {% for src in item.sources %}
                   {% set pstyle = platform_styles.get(src.platform, platform_styles['github']) %}
-                  <a href="{{ src.url }}" target="_blank" style="display:inline-block;text-decoration:none;font-size:12px;font-weight:600;color:{{ pstyle.fg }};background-color:{{ pstyle.bg }};padding:4px 10px;border-radius:4px;margin:4px 6px 0 0;">
+                  {% set href = safe_http_url(src.url) %}
+                  {% if href %}
+                  <a href="{{ href }}" target="_blank" rel="noopener noreferrer" style="display:inline-block;text-decoration:none;font-size:12px;font-weight:600;color:{{ pstyle.fg }};background-color:{{ pstyle.bg }};padding:4px 10px;border-radius:4px;margin:4px 6px 0 0;">
                     {{ pstyle.label }} · {{ src.label }} ↗
                   </a>
+                  {% endif %}
                   {% endfor %}
                 </div>
               </div>
@@ -118,9 +122,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                 <div style="margin-top:8px;">
                   {% for src in item.sources %}
                   {% set pstyle = platform_styles.get(src.platform, platform_styles['github']) %}
-                  <a href="{{ src.url }}" target="_blank" style="display:inline-block;text-decoration:none;font-size:12px;font-weight:600;color:{{ pstyle.fg }};background-color:{{ pstyle.bg }};padding:4px 10px;border-radius:4px;margin:4px 6px 0 0;">
+                  {% set href = safe_http_url(src.url) %}
+                  {% if href %}
+                  <a href="{{ href }}" target="_blank" rel="noopener noreferrer" style="display:inline-block;text-decoration:none;font-size:12px;font-weight:600;color:{{ pstyle.fg }};background-color:{{ pstyle.bg }};padding:4px 10px;border-radius:4px;margin:4px 6px 0 0;">
                     {{ pstyle.label }} · {{ src.label }} ↗
                   </a>
+                  {% endif %}
                   {% endfor %}
                 </div>
               </div>
@@ -253,6 +260,7 @@ def render_digest(
         "runner_label": runner_label,
         "platform_styles": PLATFORM_STYLES,
         "status_badges": STATUS_BADGES,
+        "safe_http_url": safe_http_url,
     }
 
     html_body = env.from_string(HTML_TEMPLATE).render(**context)

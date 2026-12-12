@@ -61,9 +61,10 @@ def parse_x_rss(
     include_replies: bool = False,
     include_retweets: bool = False,
     region: LabRegion = "global",
+    parsed_feed: Any | None = None,
 ) -> list[AINewsItem]:
     """Parse X/Twitter RSS output from Nitter/xcancel or RSSHub."""
-    feed = feedparser.parse(xml_text)
+    feed = parsed_feed if parsed_feed is not None else feedparser.parse(xml_text)
     items: list[AINewsItem] = []
     seen_ids: set[str] = set()
 
@@ -266,6 +267,8 @@ def _try_rss_source(
     try:
         resp = client.get(rss_url, headers=DEFAULT_HEADERS, timeout=timeout, follow_redirects=True)
         resp.raise_for_status()
+        if len(resp.content) > 5 * 1024 * 1024:
+            raise ValueError("RSS 响应超过 5 MiB")
         feed_check = feedparser.parse(resp.text)
         if not feed_check.entries and getattr(feed_check, "bozo", False):
             raise ValueError("非有效 RSS 响应")
@@ -281,6 +284,7 @@ def _try_rss_source(
             include_replies=include_replies,
             include_retweets=include_retweets,
             region=region,
+            parsed_feed=feed_check,
         )
         return (
             items,

@@ -80,14 +80,24 @@ class RuntimeConfig:
         """Mask sensitive keys, tokens, and webhook URLs in logs and error messages."""
         if not text:
             return text
+        secrets = (
+            self.rsshub_access_key,
+            self.gemini_api_key,
+            self.smtp_password,
+            self.openai_api_key,
+            self.github_token,
+            self.bilibili_cookie,
+            self.x_bearer_token,
+            self.telegram_bot_token,
+        )
         masked = text
-        if self.rsshub_access_key:
-            masked = masked.replace(self.rsshub_access_key, "***")
-            encoded_key = quote(self.rsshub_access_key, safe="")
-            if encoded_key:
-                masked = masked.replace(encoded_key, "***")
-        if self.telegram_bot_token:
-            masked = masked.replace(self.telegram_bot_token, "***")
+        for secret in secrets:
+            if not secret:
+                continue
+            masked = masked.replace(secret, "***")
+            encoded = quote(secret, safe="")
+            if encoded and encoded != secret:
+                masked = masked.replace(encoded, "***")
         for webhook_url in self.webhook_urls:
             if webhook_url and webhook_url in masked:
                 parts = urlsplit(webhook_url)
@@ -139,17 +149,18 @@ def load_config(config_path: Path | None = None) -> RuntimeConfig:
     if security not in {"ssl", "starttls", "none"}:
         raise ValueError("SMTP_SECURITY must be ssl, starttls or none")
     webhook_urls = [u.strip() for u in re.split(r"[\r\n,]+", env("WEBHOOK_URLS")) if u.strip()]
+    default_port = "465" if security == "ssl" else "587"
     return RuntimeConfig(
         raw=raw,
         gemini_api_key=env("GEMINI_API_KEY"),
-        gemini_model=env("GEMINI_MODEL") or raw.get("llm", {}).get("default_model", "gemini-2.5-flash"),
+        gemini_model=env("GEMINI_MODEL") or raw.get("llm", {}).get("default_model", "gemini-3.8-flash"),
         smtp_from=sender, smtp_password=env("SMTP_PASSWORD"),
         to_emails=[v.strip() for v in env("TO_EMAILS", sender).split(",") if v.strip()],
         github_token=env("GITHUB_TOKEN"), bilibili_cookie=env("BILIBILI_COOKIE"),
         x_bearer_token=env("X_BEARER_TOKEN"),
         rsshub_base_url=env("RSSHUB_BASE_URL").rstrip("/"), rsshub_access_key=env("RSSHUB_ACCESS_KEY"),
         runner_label=env("DIGEST_RUNNER_LABEL", "TechPulse"),
-        smtp_host=env("SMTP_HOST"), smtp_port=int(env("SMTP_PORT", "465" if security == "ssl" else "587")),
+        smtp_host=env("SMTP_HOST"), smtp_port=int(env("SMTP_PORT", default_port) or default_port),
         smtp_username=env("SMTP_USERNAME"), smtp_security=security,
         llm_provider=provider, openai_api_key=env("OPENAI_API_KEY"),
         openai_base_url=env("OPENAI_BASE_URL"), openai_model=env("OPENAI_MODEL"),

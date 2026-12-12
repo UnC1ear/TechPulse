@@ -14,12 +14,18 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T", bound=BaseModel)
 
 TRANSIENT_TOKENS = (
+    "500",
+    "502",
     "503",
+    "504",
     "429",
     "UNAVAILABLE",
     "RESOURCE_EXHAUSTED",
     "HIGH DEMAND",
     "OVERLOADED",
+    "DEADLINE_EXCEEDED",
+    "TIMED OUT",
+    "CONNECTION RESET",
 )
 
 
@@ -46,6 +52,8 @@ def generate_structured_with_gemini(
     base_backoff: int = 3,
     item_count: int = 0,
     label: str = "Gemini",
+    system_instruction: str | None = None,
+    timeout_ms: int = 60_000,
 ) -> tuple[T | None, str, list[str], str]:
     """Call Gemini API with model fallback and transient retry for a Pydantic schema."""
     warnings: list[str] = []
@@ -58,7 +66,10 @@ def generate_structured_with_gemini(
         return None, "fallback", warnings, msg
 
     models = dedupe_models(cfg.gemini_model, list(cfg.llm.get("fallback_models", [])))
-    client = genai.Client(api_key=cfg.gemini_api_key)
+    client = genai.Client(
+        api_key=cfg.gemini_api_key,
+        http_options=types.HttpOptions(timeout=timeout_ms),
+    )
     last_error = ""
 
     for model_name in models:
@@ -72,14 +83,17 @@ def generate_structured_with_gemini(
                     max_attempts,
                     item_count,
                 )
+                config_kwargs: dict[str, object] = {
+                    "response_mime_type": "application/json",
+                    "response_schema": schema,
+                    "temperature": temperature,
+                }
+                if system_instruction:
+                    config_kwargs["system_instruction"] = system_instruction
                 response = client.models.generate_content(
                     model=model_name,
                     contents=prompt,
-                    config=types.GenerateContentConfig(
-                        response_mime_type="application/json",
-                        response_schema=schema,
-                        temperature=temperature,
-                    ),
+                    config=types.GenerateContentConfig(**config_kwargs),
                 )
                 parsed = getattr(response, "parsed", None)
                 if isinstance(parsed, schema):
@@ -90,7 +104,10 @@ def generate_structured_with_gemini(
                 last_error = f"{model_name} 返回空响应"
                 break
             except Exception as exc:
-                last_error = f"{model_name} 调用失败: {exc}"
+                safe_exc = cfg.redact_secret(str(exc))
+                if len(safe_exc) > 220:
+                    safe_exc = safe_exc[:217].rstrip() + "..."
+                last_error = f"{model_name} 调用失败: {safe_exc}"
                 if is_transient_gemini_error(exc) and attempt < max_attempts:
                     backoff = base_backoff * attempt
                     logger.warning("%s，%d 秒后重试 (%d/%d)...", last_error, backoff, attempt, max_attempts)

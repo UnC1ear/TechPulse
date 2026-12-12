@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 import httpx
 
 from src.config import RuntimeConfig
+from src.utils import safe_http_url
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +55,7 @@ def _build_markdown_summary(
         lines.append("")
         for idx, item in enumerate(items[:max_items], start=1):
             item_title = (item.get("title") or "Untitled").strip()
-            item_url = (item.get("url") or "").strip()
+            item_url = safe_http_url(item.get("url"))
             item_meta = (item.get("meta") or "").strip()
             item_summary = _truncate(item.get("summary") or "", 180)
             prefix = f"[{item_meta}] " if item_meta else ""
@@ -66,8 +67,9 @@ def _build_markdown_summary(
                 lines.append(f"   {item_summary}")
         if len(items) > max_items:
             lines.append(f"\n*...and {len(items) - max_items} more items.*")
-    if report_url:
-        lines.append(f"\n[View Full Report]({report_url})")
+    safe_report_url = safe_http_url(report_url)
+    if safe_report_url:
+        lines.append(f"\n[View Full Report]({safe_report_url})")
     return _truncate("\n".join(lines), max_chars)
 
 
@@ -84,6 +86,7 @@ def build_webhook_payload(
     """Build a platform-specific JSON payload with safe size limits."""
     safe_title = _truncate(title, 200)
     safe_overview = _truncate(overview, 800)
+    safe_report_url = safe_http_url(report_url)
 
     if kind == "discord":
         fields: list[dict[str, Any]] = []
@@ -95,8 +98,9 @@ def build_webhook_payload(
             val_parts = []
             if item.get("summary"):
                 val_parts.append(_truncate(item["summary"], 300))
-            if item.get("url"):
-                val_parts.append(f"[Link]({item['url']})")
+            item_url = safe_http_url(item.get("url"))
+            if item_url:
+                val_parts.append(f"[Link]({item_url})")
             fields.append(
                 {
                     "name": name,
@@ -109,8 +113,8 @@ def build_webhook_payload(
             "description": _truncate(safe_overview or "New TechPulse update", 3800),
             "color": 0xEF4444 if event == "ai_news" else 0x2563EB,
         }
-        if report_url:
-            embed["url"] = report_url
+        if safe_report_url:
+            embed["url"] = safe_report_url
         if fields:
             embed["fields"] = fields
         return {"username": "TechPulse", "embeds": [embed]}
@@ -132,8 +136,9 @@ def build_webhook_payload(
         for item in items[:6]:
             meta = f"*{item['meta']}* · " if item.get("meta") else ""
             item_title = item.get("title") or "Update"
-            if item.get("url"):
-                heading = f"{meta}<{item['url']}|{item_title}>"
+            item_url = safe_http_url(item.get("url"))
+            if item_url:
+                heading = f"{meta}<{item_url}|{item_title}>"
             else:
                 heading = f"{meta}{item_title}"
             summary = _truncate(item.get("summary") or "", 400)
@@ -144,11 +149,11 @@ def build_webhook_payload(
                     "text": {"type": "mrkdwn", "text": _truncate(text, 2800)},
                 }
             )
-        if report_url:
+        if safe_report_url:
             blocks.append(
                 {
                     "type": "section",
-                    "text": {"type": "mrkdwn", "text": f"<{report_url}|Open Full TechPulse Report>"},
+                    "text": {"type": "mrkdwn", "text": f"<{safe_report_url}|Open Full TechPulse Report>"},
                 }
             )
         return {"text": safe_title, "blocks": blocks}
@@ -158,7 +163,7 @@ def build_webhook_payload(
             title=safe_title,
             overview=safe_overview,
             items=items,
-            report_url=report_url,
+            report_url=safe_report_url,
             max_items=8,
             max_chars=3600,
         )
@@ -178,7 +183,7 @@ def build_webhook_payload(
             title=safe_title,
             overview=safe_overview,
             items=items,
-            report_url=report_url,
+            report_url=safe_report_url,
             max_items=8,
             max_chars=3600,
         )
@@ -196,8 +201,8 @@ def build_webhook_payload(
             "body": _truncate("\n".join(line for line in lines if line) or safe_title, 1200),
             "group": "TechPulse",
         }
-        if report_url:
-            payload["url"] = report_url
+        if safe_report_url:
+            payload["url"] = safe_report_url
         return payload
 
     return {
@@ -206,7 +211,7 @@ def build_webhook_payload(
         "overview": overview,
         "items": items,
         "markdown": markdown_body,
-        "report_url": report_url,
+        "report_url": safe_report_url,
     }
 
 
@@ -274,7 +279,7 @@ def send_webhooks(
     delivered: list[str] = []
     errors: list[str] = []
 
-    with httpx.Client(timeout=20.0, follow_redirects=True) as client:
+    with httpx.Client(timeout=20.0, follow_redirects=False) as client:
         for raw_url in cfg.webhook_urls:
             parts = urlsplit(raw_url.strip())
             if parts.scheme not in {"http", "https"} or not parts.netloc:

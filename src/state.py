@@ -2,11 +2,14 @@
 from __future__ import annotations
 
 import json
+import logging
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Protocol, Sequence, TypeVar
 
 from src.utils import atomic_write_text
+
+logger = logging.getLogger(__name__)
 
 
 class _HasId(Protocol):
@@ -34,7 +37,8 @@ class SeenStore:
             seen = data.get("seen", {})
             if isinstance(seen, dict):
                 self._seen = {str(k): str(v) for k, v in seen.items()}
-        except (json.JSONDecodeError, OSError):
+        except (json.JSONDecodeError, OSError) as exc:
+            logger.warning("去重状态文件读取失败（%s: %s），将按空状态初始化", self.path, exc)
             self._seen = {}
 
     @property
@@ -74,7 +78,7 @@ class SeenStore:
                 else:
                     removed += 1
             except ValueError:
-                kept[item_id] = ts_str
+                removed += 1
         self._seen = kept
         return removed
 

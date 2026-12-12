@@ -56,6 +56,9 @@ def canonicalize_url(url: str) -> str:
     if not raw:
         return ""
     parts = urlsplit(raw)
+    scheme = parts.scheme.lower() or "https"
+    if scheme not in ("http", "https") or not parts.netloc:
+        return ""
     query_pairs = [
         (k, v)
         for k, v in parse_qsl(parts.query, keep_blank_values=False)
@@ -63,7 +66,7 @@ def canonicalize_url(url: str) -> str:
     ]
     path = parts.path.rstrip("/") or "/"
     return urlunsplit((
-        parts.scheme.lower() or "https",
+        scheme,
         parts.netloc.lower(),
         path,
         urlencode(query_pairs),
@@ -84,9 +87,10 @@ def parse_official_rss(
     cutoff: datetime | None,
     max_items: int = 8,
     region: LabRegion = "global",
+    parsed_feed: Any | None = None,
 ) -> list[AINewsItem]:
     """Parse an RSS/Atom feed from an AI lab's official blog or newsroom."""
-    feed = feedparser.parse(xml_text)
+    feed = parsed_feed if parsed_feed is not None else feedparser.parse(xml_text)
     items: list[AINewsItem] = []
     seen_ids: set[str] = set()
 
@@ -101,6 +105,8 @@ def parse_official_rss(
             continue
 
         canon_url = canonicalize_url(link)
+        if not canon_url:
+            continue
         item_id = make_official_item_id(lab_id, canon_url)
         if item_id in seen_ids:
             continue
@@ -252,6 +258,8 @@ def enrich_official_article(
         paragraphs: list[str] = []
         total_len = 0
         for el in container.find_all(["h1", "h2", "h3", "p", "li"]):
+            if el.name == "li" and el.find("p"):
+                continue
             text = re.sub(r"\s+", " ", el.get_text(" ", strip=True)).strip()
             if len(text) < 20:
                 continue
@@ -288,6 +296,8 @@ def fetch_official_site(
         try:
             resp = client.get(rss_url, headers=DEFAULT_HEADERS, timeout=15, follow_redirects=True)
             resp.raise_for_status()
+            if len(resp.content) > 5 * 1024 * 1024:
+                raise ValueError(f"RSS 响应超过 5 MiB ({rss_url})")
             feed_check = feedparser.parse(resp.text)
             if not feed_check.entries and getattr(feed_check, "bozo", False):
                 raise ValueError(f"无效 RSS 内容 ({rss_url})")
@@ -300,6 +310,7 @@ def fetch_official_site(
                 cutoff=cutoff,
                 max_items=max_items,
                 region=region,
+                parsed_feed=feed_check,
             )
             return (
                 items,

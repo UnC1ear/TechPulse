@@ -57,29 +57,57 @@ def _slugify(text: str) -> str:
 
 
 def _format_inline(escaped_text: str) -> str:
-    """Format inline Markdown on already HTML-escaped text."""
-    code_spans: list[str] = []
+    """Format inline Markdown (code, images, links, bare URLs, bold, italic) on HTML-escaped text."""
+    stashed: list[str] = []
+
+    def _stash(snippet: str) -> str:
+        idx = len(stashed)
+        stashed.append(snippet)
+        return f"\x00STASH{idx}\x00"
 
     def _stash_code(match: re.Match[str]) -> str:
-        idx = len(code_spans)
-        code_spans.append(f"<code>{match.group(1)}</code>")
-        return f"\x00CODE{idx}\x00"
+        return _stash(f"<code>{match.group(1)}</code>")
 
     text = re.sub(r"`([^`\n]+)`", _stash_code, escaped_text)
+
+    def _replace_image(match: re.Match[str]) -> str:
+        alt = match.group(1)
+        src = match.group(2).strip()
+        if not src.startswith(("http://", "https://")):
+            return alt
+        return _stash(
+            f'<img src="{src}" alt="{alt}" loading="lazy" '
+            'style="max-width:100%;border-radius:10px;margin:8px 0;" />'
+        )
+
+    text = re.sub(r"!\[([^\]]*)\]\((https?://[^)\s]+)\)", _replace_image, text)
 
     def _replace_link(match: re.Match[str]) -> str:
         label = match.group(1)
         href = match.group(2).strip()
         if not href.startswith(("http://", "https://")):
             return label
-        return f'<a href="{href}" target="_blank" rel="noopener noreferrer">{label}</a>'
+        return _stash(f'<a href="{href}" target="_blank" rel="noopener noreferrer">{label}</a>')
 
     text = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", _replace_link, text)
+
+    def _autolink_url(match: re.Match[str]) -> str:
+        raw_url = match.group(1)
+        trimmed = raw_url.rstrip(".,;:!?)]")
+        trailing = raw_url[len(trimmed) :]
+        return _stash(f'<a href="{trimmed}" target="_blank" rel="noopener noreferrer">{trimmed}</a>') + trailing
+
+    text = re.sub(
+        r"(?<!&quot;)(?<![\"'=])(https?://[^\s<>]+?)(?=\s|$|&quot;|&lt;|&gt;)",
+        _autolink_url,
+        text,
+    )
+
     text = re.sub(r"\*\*([^*\n]+)\*\*", r"<strong>\1</strong>", text)
     text = re.sub(r"(?<!\*)\*([^*\n]+)\*(?!\*)", r"<em>\1</em>", text)
 
-    for idx, snippet in enumerate(code_spans):
-        text = text.replace(f"\x00CODE{idx}\x00", snippet)
+    for idx, snippet in enumerate(stashed):
+        text = text.replace(f"\x00STASH{idx}\x00", snippet)
     return text
 
 

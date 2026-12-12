@@ -321,6 +321,7 @@ def _fetch_up_videos(
     cutoff: datetime,
     items_by_id: dict[str, RawItem],
     errors: list[str],
+    rsshub_client: httpx.Client | None = None,
 ) -> tuple[int, bool]:
     ups = bili_cfg.get("ups", [])
     max_per_up = int(bili_cfg.get("max_videos_per_up", 5))
@@ -346,7 +347,7 @@ def _fetch_up_videos(
         if not direct_ok:
             used_fallback = True
             fb_items, mirror_used, fb_err = _fetch_rsshub_fallback(
-                client,
+                rsshub_client or client,
                 mirrors,
                 f"/bilibili/user/video/{uid}",
                 up_name,
@@ -357,8 +358,9 @@ def _fetch_up_videos(
             )
             if mirror_used:
                 for it in fb_items:
-                    items_by_id.setdefault(it.id, it)
-                    up_fetched += 1
+                    if it.id not in items_by_id:
+                        items_by_id[it.id] = it
+                        up_fetched += 1
             else:
                 errors.append(f"UP主 {up_name} (UID {uid}) 直连及 RSSHub 降级均失败 ({fb_err})")
 
@@ -450,6 +452,7 @@ def _fetch_tech_ranking(
     cutoff: datetime,
     items_by_id: dict[str, RawItem],
     errors: list[str],
+    rsshub_client: httpx.Client | None = None,
 ) -> tuple[int, bool]:
     rids = bili_cfg.get("ranking_rids", [188])
     max_rank = int(bili_cfg.get("max_ranking_items", 15))
@@ -462,7 +465,7 @@ def _fetch_tech_ranking(
         if not direct_ok:
             used_fallback = True
             fb_items, mirror_used, fb_err = _fetch_rsshub_fallback(
-                client,
+                rsshub_client or client,
                 mirrors,
                 f"/bilibili/ranking/{rid}/3/1",
                 "B站科技区",
@@ -512,6 +515,18 @@ def _enrich_ai_conclusions(
     return enriched
 
 
+def _apply_bilibili_cookies(client: httpx.Client, raw_cookie: str) -> None:
+    """Bind Bilibili cookies strictly to .bilibili.com so they are never sent to third-party mirrors."""
+    for part in raw_cookie.split(";"):
+        part = part.strip()
+        if not part or "=" not in part:
+            continue
+        k, v = part.split("=", 1)
+        k = k.strip()
+        if k:
+            client.cookies.set(k, v.strip(), domain=".bilibili.com")
+
+
 def fetch_bilibili(cfg: RuntimeConfig, lookback_days: int = 7) -> tuple[list[RawItem], SourceStatus]:
     bili_cfg: dict[str, Any] = cfg.bilibili
     if not bili_cfg.get("enabled", True):
@@ -522,8 +537,6 @@ def fetch_bilibili(cfg: RuntimeConfig, lookback_days: int = 7) -> tuple[list[Raw
     mirrors = cfg.ordered_rsshub_mirrors(bili_cfg.get("rsshub_mirrors", ["https://rsshub.app"]))
 
     headers = dict(BILI_HEADERS)
-    if cfg.bilibili_cookie:
-        headers["Cookie"] = cfg.bilibili_cookie
 
     errors: list[str] = []
     notes: list[str] = []
@@ -533,20 +546,27 @@ def fetch_bilibili(cfg: RuntimeConfig, lookback_days: int = 7) -> tuple[list[Raw
     if not cfg.bilibili_cookie:
         notes.append("未配置 BILIBILI_COOKIE（海外机房直连可能触发风控，触发时将自动降级至 RSSHub）")
 
-    with httpx.Client(follow_redirects=True, timeout=15.0, headers=headers) as client:
-        if not cfg.bilibili_cookie:
+    with (
+        httpx.Client(follow_redirects=True, timeout=15.0, headers=headers) as client,
+        httpx.Client(follow_redirects=True, timeout=15.0) as rsshub_client,
+    ):
+        if cfg.bilibili_cookie:
+            _apply_bilibili_cookies(client, cfg.bilibili_cookie)
+        else:
             _warm_up_anonymous_cookies(client)
         wbi_keys = _fetch_wbi_keys(client)
 
         up_fetched, up_fb = _fetch_up_videos(
-            client, cfg, bili_cfg, wbi_keys, mirrors, cutoff, items_by_id, errors
+            client, cfg, bili_cfg, wbi_keys, mirrors, cutoff, items_by_id, errors,
+            rsshub_client=rsshub_client,
         )
         used_fallback = used_fallback or up_fb
         notes.append(f"关注 UP 主获取 {up_fetched} 条近 {lookback_days} 天视频")
 
         if bili_cfg.get("fetch_tech_ranking", True):
             rank_fetched, rank_fb = _fetch_tech_ranking(
-                client, cfg, bili_cfg, wbi_keys, mirrors, now, cutoff, items_by_id, errors
+                client, cfg, bili_cfg, wbi_keys, mirrors, now, cutoff, items_by_id, errors,
+                rsshub_client=rsshub_client,
             )
             used_fallback = used_fallback or rank_fb
             notes.append(f"科技分区热门获取 {rank_fetched} 条")

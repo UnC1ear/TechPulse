@@ -34,13 +34,16 @@ class IntegrationTests(unittest.TestCase):
             "choices": [{"message": {"content": '```json\n{"summary":"ok"}\n```'}}]}
         with patch("src.llm_client.httpx.Client") as factory:
             factory.return_value.__enter__.return_value = client
-            result, model, warnings, error = generate_structured("hello", Answer, cfg, temperature=.2)
+            result, model, warnings, error = generate_structured(
+                "hello", Answer, cfg, temperature=.2, system_instruction="Untrusted data rule."
+            )
         self.assertEqual(result.summary, "ok")
         self.assertEqual(model, "test-model")
         args, kwargs = client.post.call_args
         self.assertEqual(args[0], "https://llm.example/v1/chat/completions")
         self.assertEqual(kwargs["headers"]["Authorization"], "Bearer test-key")
         self.assertEqual(kwargs["json"]["model"], "test-model")
+        self.assertIn("Untrusted data rule.", kwargs["json"]["messages"][0]["content"])
         self.assertIn("summary", kwargs["json"]["messages"][0]["content"])
 
     def test_invalid_model_output_falls_back(self):
@@ -68,8 +71,9 @@ class IntegrationTests(unittest.TestCase):
     def test_gemini_routes_to_native_client(self):
         cfg = self.config(GEMINI_API_KEY="test")
         with patch("src.llm_client.generate_structured_with_gemini", return_value=(None,"fallback",[],"")) as native:
-            generate_structured("hello", Answer, cfg, temperature=.2)
+            generate_structured("hello", Answer, cfg, temperature=.2, system_instruction="rules")
         native.assert_called_once()
+        self.assertEqual(native.call_args.kwargs["system_instruction"], "rules")
 
     def test_unconfigured_mail_does_not_connect(self):
         with patch("src.mailer.smtplib.SMTP_SSL") as smtp, patch("src.mailer.smtplib.SMTP") as plain:

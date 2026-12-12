@@ -12,6 +12,7 @@ from src.models import (
     AINewsItem,
     MonitorSourceStatus,
 )
+from src.utils import safe_hex_color, safe_http_url
 
 IMPORTANCE_STYLES: dict[str, dict[str, str]] = {
     "high": {"label": "🔥 重磅", "bg": "#fef2f2", "fg": "#b91c1c", "border": "#ef4444"},
@@ -89,9 +90,11 @@ ALERT_HTML_TEMPLATE = """<!DOCTYPE html>
               {% set imp = importance_styles.get(brief.importance, importance_styles['medium']) %}
               {% set ch = channel_styles.get(item.channel, channel_styles['official_web']) %}
               {% set reg = region_styles.get(item.region, region_styles['global']) %}
-              <div style="background-color:#ffffff;border:1px solid #e5e7eb;border-left:4px solid {{ item.lab_color }};border-radius:8px;padding:16px;margin-bottom:16px;">
+              {% set lcolor = safe_hex_color(item.lab_color) %}
+              {% set href = safe_http_url(item.url) %}
+              <div style="background-color:#ffffff;border:1px solid #e5e7eb;border-left:4px solid {{ lcolor }};border-radius:8px;padding:16px;margin-bottom:16px;">
                 <div style="margin-bottom:8px;">
-                  <span style="display:inline-block;font-size:11px;font-weight:700;color:#ffffff;background-color:{{ item.lab_color }};padding:2px 8px;border-radius:4px;margin-right:6px;">
+                  <span style="display:inline-block;font-size:11px;font-weight:700;color:#ffffff;background-color:{{ lcolor }};padding:2px 8px;border-radius:4px;margin-right:6px;">
                     {{ item.lab_name }}
                   </span>
                   <span style="display:inline-block;font-size:11px;font-weight:600;color:{{ reg.fg }};background-color:{{ reg.bg }};padding:2px 7px;border-radius:4px;margin-right:6px;">
@@ -142,11 +145,13 @@ ALERT_HTML_TEMPLATE = """<!DOCTYPE html>
                 </div>
                 {% endif %}
 
+                {% if href %}
                 <div>
-                  <a href="{{ item.url }}" target="_blank" style="display:inline-block;text-decoration:none;font-size:12.5px;font-weight:600;color:#ffffff;background-color:{{ item.lab_color }};padding:6px 12px;border-radius:6px;">
+                  <a href="{{ href }}" target="_blank" rel="noopener noreferrer" style="display:inline-block;text-decoration:none;font-size:12.5px;font-weight:600;color:#ffffff;background-color:{{ lcolor }};padding:6px 12px;border-radius:6px;">
                     {{ ch.cta }}
                   </a>
                 </div>
+                {% endif %}
               </div>
               {% endfor %}
             </td>
@@ -305,6 +310,8 @@ def render_ai_alert(
         "channel_styles": CHANNEL_STYLES,
         "region_styles": REGION_STYLES,
         "status_badges": STATUS_BADGES,
+        "safe_http_url": safe_http_url,
+        "safe_hex_color": safe_hex_color,
     }
 
     subject = build_alert_subject(items, brief_map, title=title)

@@ -33,7 +33,7 @@ def _run_live_checks(cfg: RuntimeConfig) -> tuple[int, int]:
         headers["Authorization"] = f"Bearer {cfg.github_token}"
 
     try:
-        with httpx.Client(timeout=10.0, follow_redirects=True) as client:
+        with httpx.Client(timeout=10.0, follow_redirects=False) as client:
             resp = client.get("https://api.github.com/rate_limit", headers=headers)
             resp.raise_for_status()
             core = resp.json().get("resources", {}).get("core", {})
