@@ -1,6 +1,7 @@
 {
   "seen": {
     "ai_gh_rel:bytedance-seed/byteff2:v1.1.1": "2026-12-17T03:22:06.139574+00:00",
+    "ai_gh_rel:bytedance-seed/felis:v0.3.0": "2026-12-21T09:13:31.230547+00:00",
     "ai_gh_rel:bytedance-seed/veomni:v0.1.15": "2026-12-09T07:45:31.713464+00:00",
     "ai_gh_rel:minimax-ai/cli:v1.0.31": "2026-12-04T09:27:34.587000+00:00",
     "ai_gh_rel:minimax-ai/minimax-code:v0.8.5": "2026-12-07T23:53:19.028823+00:00",
@@ -16,6 +17,7 @@
     "ai_gh_rel:minimax-ai/openagentcore:v0.24.0": "2026-12-19T02:20:25.243165+00:00",
     "ai_gh_rel:minimax-ai/openagentcore:v0.25.0": "2026-12-19T08:09:12.309579+00:00",
     "ai_gh_rel:minimax-ai/openagentcore:v0.26.0": "2026-12-19T22:19:15.652870+00:00",
+    "ai_gh_rel:minimax-ai/openagentcore:v0.27.0": "2026-12-21T09:13:31.230547+00:00",
     "ai_gh_rel:minimax-ai/openagentcore:v0.3.1": "2026-12-15T08:49:11.012168+00:00",
     "ai_gh_rel:minimax-ai/openagentcore:v0.7.0": "2026-12-16T04:26:55.088985+00:00",
     "ai_gh_rel:moonshotai/kha:v0.6.0": "2026-12-04T09:27:34.587000+00:00",
